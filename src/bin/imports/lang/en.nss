@@ -144,3 +144,15 @@ tools_confirm_empty_recycle_bin="Permanently delete everything in the Recycle Bi
 tools_confirm_sign_out="Sign out now? Unsaved work will be lost."
 tools_confirm_restart="Restart the computer now? Unsaved work will be lost."
 tools_confirm_shut_down="Shut down the computer now? Unsaved work will be lost."
+
+// clipboard.nss
+paste_symbolic_link="Paste symbolic link"
+paste_symbolic_link_tip="Create a symbolic link in this folder for the items copied to the clipboard"
+
+// uwt.nss
+uwt="System tools"
+uwt_task_manager="Task Manager"
+uwt_regedit="Registry Editor"
+uwt_disk_cleanup="Disk Cleanup"
+uwt_pwsh_admin="PowerShell as administrator"
+uwt_cmd_admin="Command Prompt as administrator"

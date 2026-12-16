@@ -2,10 +2,12 @@
 <?include var.wxi ?>
 
 <!--
-	The UpgradeCode is upstream Taraseo's and must not change: it is how this
-	package finds an installed Taraseo (upstream or Pro) and upgrades it in place.
+	Taraseo usa su propio UpgradeCode independiente del de Shell/Shell Pro
+	({7BCA6512-254B-456F-8F08-AAD7508BEE00}) para no bloquearse por versión
+	(1.0.0 < 1.9.x/2.3.x). La acción CheckPreviousInstalls detecta instalaciones
+	previas de Shell, Shell Pro y Taraseo y pregunta si se desean desinstalar.
 -->
-<?define UpgradeCode = '{7BCA6512-254B-456F-8F08-AAD7508BEE00}' ?>
+<?define UpgradeCode = '{9D4E7A21-6C38-4F1B-9A5E-2B8C4E10F7A1}' ?>
 <?define Platform = '$(sys.BUILDARCH)' ?>
 <?define Name = 'Taraseo' ?>
 <!--
@@ -305,6 +307,7 @@
 		<Property Id='UPGRADEFOUND' Secure='yes' />
 		
 		<CustomAction Id='OnDowngrading' Error='Ya hay una versión más reciente de [ProductName] instalada. El instalador se cerrará.' />
+		<CustomAction Id='OnCheckPreviousInstalls' Return='check' BinaryRef='CA' DllEntry='CheckPreviousInstalls' />
 		
 		<Upgrade Id='$(var.UpgradeCode)'>
 			<!--
@@ -318,6 +321,7 @@
 		
 		<InstallUISequence>
 			<Custom Action='OnDowngrading' After='FindRelatedProducts' Condition='NEWPRODUCTFOUND' />
+			<Custom Action='OnCheckPreviousInstalls' After='OnDowngrading' Condition='(NOT Installed) AND (NOT REMOVE)' />
 		</InstallUISequence>
 		<!-- End Upgrade -->
 		

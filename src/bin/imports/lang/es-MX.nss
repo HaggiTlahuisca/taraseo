@@ -146,3 +146,15 @@ tools_confirm_empty_recycle_bin="¿Eliminar permanentemente todo el contenido de
 tools_confirm_sign_out="¿Cerrar sesión ahora? Se perderá el trabajo no guardado."
 tools_confirm_restart="¿Reiniciar el equipo ahora? Se perderá el trabajo no guardado."
 tools_confirm_shut_down="¿Apagar el equipo ahora? Se perderá el trabajo no guardado."
+
+// clipboard.nss
+paste_symbolic_link="Pegar enlace simbólico"
+paste_symbolic_link_tip="Crea un enlace simbólico en esta carpeta para los elementos copiados en el portapapeles"
+
+// uwt.nss
+uwt="Herramientas del sistema"
+uwt_task_manager="Administrador de tareas"
+uwt_regedit="Editor del Registro"
+uwt_disk_cleanup="Liberador de espacio en disco"
+uwt_pwsh_admin="PowerShell como administrador"
+uwt_cmd_admin="Símbolo del sistema como administrador"

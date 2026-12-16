@@ -6,8 +6,13 @@ menu(type='*' where=(sel.count or wnd.is_taskbar or wnd.is_edit) and !(str.end(s
 	$tip_run_admin=["\xE1A7 " + loc.tip_run_admin_prefix + " " + this.title + " " + loc.tip_run_admin_suffix, tip.warning, 1.0]
 	$has_admin=key.shift() or key.rbutton()
 	
-	item(title=title.command_prompt tip=tip_run_admin admin=has_admin image cmd-prompt=`/K TITLE Símbolo del sistema &ver& PUSHD "@sel.dir"`)
-	item(title=title.windows_powershell admin=has_admin tip=tip_run_admin image cmd-ps=`-noexit -command Set-Location -Path '@sel.dir'`)
+	item(where=package.exists("WindowsTerminal")
+			title=title.Windows_Terminal
+			tip=tip_run_admin
+			admin=has_admin
+			image='@package.path("WindowsTerminal")\WindowsTerminal.exe'
+			cmd="wt.exe"
+			arg=`-d "@sel.path\."`)
 	// PowerShell 7 (pwsh.exe), only when it is installed: the MSI one under Program Files, else
 	// the Microsoft Store one, started through its pwsh.exe alias (the package folder itself
 	// cannot be run from). For the Store one the icon is the pwsh.exe in its
@@ -26,11 +31,6 @@ menu(type='*' where=(sel.count or wnd.is_taskbar or wnd.is_edit) and !(str.end(s
 			image=pwsh_icon
 			cmd=pwsh
 			arg=`-NoExit -WorkingDirectory "@sel.dir\."`)
-	item(where=package.exists("WindowsTerminal")
-			title=title.Windows_Terminal
-			tip=tip_run_admin
-			admin=has_admin
-			image='@package.path("WindowsTerminal")\WindowsTerminal.exe'
-			cmd="wt.exe"
-			arg=`-d "@sel.path\."`)
+	item(title=title.command_prompt tip=tip_run_admin admin=has_admin image cmd-prompt=`/K TITLE Símbolo del sistema &ver& PUSHD "@sel.dir"`)
+	item(title=title.windows_powershell admin=has_admin tip=tip_run_admin image cmd-ps=`-noexit -command Set-Location -Path '@sel.dir'`)
 }

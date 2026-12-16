@@ -5,6 +5,7 @@ EXPORTS
 	Uninstall
 	Update
 	RestoreConfig
+	CheckPreviousInstalls
 	;ShellExecute
 	ValidatePath
 

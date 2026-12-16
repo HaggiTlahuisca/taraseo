@@ -21,9 +21,13 @@ if exist %bin%\Taraseo-1.0.0-%arch%.msi del %bin%\Taraseo-1.0.0-%arch%.msi
 
 echo WIX
 
+set extra=
+if exist %bin%\TaraseoApp.exe set extra=%extra% -d AppExe=%bin%\TaraseoApp.exe
+if /i "%arch%" == "x64" if exist %bin%\taraseo.x86.dll set extra=%extra% -d X86Dll=%bin%\taraseo.x86.dll
+
 wix.exe --version
 echo.
-wix.exe build -o %bin%\Taraseo-1.0.0-%arch%.msi setup.wxs -arch %arch%
+wix.exe build -o %bin%\Taraseo-1.0.0-%arch%.msi setup.wxs -arch %arch% %extra%
 
 if exist %bin%\Taraseo-1.0.0-%arch%.wixpdb del %bin%\Taraseo-1.0.0-%arch%.wixpdb>nul
 echo.

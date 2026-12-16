@@ -33,6 +33,7 @@ su archivo de licencia correspondiente.
 | nlohmann/json | MIT | Niels Lohmann | `Licencias de terceros/LICENSE-nlohmann` |
 | RubicBG (snippets) | CC0 1.0 Universal | Titular original de RubicBG (ver texto de la licencia) | `Licencias de terceros/LICENSE-rubicbg` |
 | ThorVG (v1.1.4) | MIT | ThorVG project | `Licencias de terceros/LICENSE-ThorVG` |
+| Slint (v1.18.1) | GNU GPL-3.0 | SixtyFPS GmbH | `Licencias de terceros/LICENSE-Slint` |
 
 > Nota: ambos archivos contienen la licencia MIT completa con el aviso
 > `Copyright (c) Nilesoft`. Se conservan por separado para mantener la
@@ -63,6 +64,14 @@ su archivo de licencia correspondiente.
 - **Archivo de licencia original:** `LICENSE` (raíz del repo)
 - **Copia local de licencia en este proyecto:** `Licencias de terceros/LICENSE-ThorVG`
 - **Commit/versión de referencia:** v1.1.4 (integrado en `src\3rdparty\thorvg\`, compilado como librería estática CPU+SVG mediante `src\3rdparty\thorvg\vc\thorvg.vcxproj`)
+
+### 4. Slint
+
+- **URL:** https://github.com/slint-ui/slint
+- **Licencia:** GNU GPL-3.0 (compatible con AGPL-3.0-only mediante la Sección 13 de ambas licencias)
+- **Archivo de licencia original:** `LICENSES/GPL-3.0-only.txt`
+- **Copia local de licencia en este proyecto:** `Licencias de terceros/LICENSE-Slint`
+- **Commit/versión de referencia:** v1.18.1 (enlazado estáticamente desde código fuente en `src\settings\cmake\SlintFromSource.cmake`)
 
 ## Registro de archivos incorporados
 
@@ -402,6 +411,7 @@ su archivo de licencia correspondiente.
 | `packages\choco\taraseo.nuspec` | `packages\choco\nilesoft-shell.nuspec` | Copia | Adaptado / verificado | Fusionado y revisado en Fases 3-5 (renombrado a Taraseo / adaptación v1.0.0) |
 | `packages\choco\tools\chocolateyinstall.ps1` | `packages\choco\tools\chocolateyinstall.ps1` | Copia | Adaptado / verificado | Fusionado y revisado en Fases 3-5 (renombrado a Taraseo / adaptación v1.0.0) |
 | `packages\choco\tools\chocolateyuninstall.ps1` | `packages\choco\tools\chocolateyuninstall.ps1` | Copia | Adaptado / verificado | Fusionado y revisado en Fases 3-5 (renombrado a Taraseo / adaptación v1.0.0) |
+| `src\settings\*` | `src\settings\*` | Copia | Adaptado / verificado | Integrado el 15 de diciembre de 2026 como `TaraseoApp.exe` usando Slint v1.18.1 bajo GNU GPLv3; renombrado a Taraseo (claves `HKCU\Software\Taraseo`, `%APPDATA%\Taraseo`, `%LOCALAPPDATA%\Taraseo`, URLs `HaggiTlahuisca/taraseo`), activos visuales integrados (`app.ico`, `logo-256.png`, `taraseo.ttf`), traducción `es\LC_MESSAGES\taraseo.po` adaptada y español como respaldo predeterminado. |
 
 > **Nota general (Nilesoft Shell Pro):** las filas de `src\3rdparty\detours\` y de `src\shared\Library\detours-*` y `detours.h` no son de Nilesoft: pertenecen a Microsoft Detours (MIT, Copyright (c) Microsoft Corporation, ver `LICENSE-Detours`). Las filas de PlutoVG/PlutoVG Wrap y `plutosvg-*.lib` quedan marcadas como `Eliminado` por incompatibilidad FTL/AGPL-3.0; el dibujo de primitivas de UI que las sustituye (`GdiCanvas.h`) es código propio escrito con GDI+, y el rasterizado SVG se restauró mediante **ThorVG v1.1.4** (MIT, ver `LICENSE-ThorVG` y `ThorVGWrap.h`), por lo que `image.svg()`, `image.svgf()`, SVG inline y las definiciones SVG de `bin\imports\images.nss` vuelven a funcionar de forma nativa. Las pruebas previas de conversión de `images.nss` a capas de glifos en `Taraseo.ttf` quedan registradas como historial en la tabla de "Archivos de otros orígenes".
 ### Archivos de otros orígenes

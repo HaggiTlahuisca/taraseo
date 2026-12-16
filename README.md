@@ -76,6 +76,7 @@ Taraseo carga `src/bin/imports/lang/es-MX.nss` de forma predeterminada y detecta
    dotnet tool install --global wix
    ```
 3. **PowerShell** (incluido en Windows) para los guiones de empaquetado y cálculo de hashes SHA-256.
+4. **CMake 3.25+** y **Rust estable (`x86_64-pc-windows-msvc`, 1.92+)** para compilar la interfaz gráfica `TaraseoApp.exe` (`src/settings`, basada en Slint 1.18.1 bajo licencia GPLv3).
 
 ### Clonado del repositorio
 ```powershell
@@ -93,7 +94,13 @@ cd taraseo
    ```powershell
    .\scripts\build-x86-dll.ps1
    ```
-3. **Recompilación opcional de ThorVG (librerías estáticas):**
+3. **Aplicación de interfaz gráfica (`src/bin/TaraseoApp.exe`, x64 con Slint estático):**
+   ```powershell
+   cd src\settings
+   cmake --preset x64-release
+   cmake --build --preset x64-release
+   ```
+4. **Recompilación opcional de ThorVG (librerías estáticas):**
    - Las librerías estáticas precompiladas (`thorvg-x64.lib`, `thorvg-x86.lib` y `thorvg-arm64.lib`) ya están en `src/shared/Library/`. Si necesitas recompilarlas, abre o compila `src/3rdparty/thorvg/vc/thorvg.vcxproj` en `Release` para `x64`, `Win32` y `ARM64`.
 
 ### Empaquetado (instalador MSI y versión portable)
@@ -141,7 +148,8 @@ Taraseo/
     ├── 3rdparty/                # Bibliotecas de terceros (Detours y ThorVG v1.1.4)
     ├── bin/                     # Configuración predeterminada (taraseo.nss), imports/ y snippets/
     ├── dll/                     # Extensión del menú contextual (taraseo.dll)
-    ├── exe/                     # Ejecutable de registro, ventana y CLI (taraseo.exe)
+    ├── exe/                     # Ejecutable de registro, lanzador y CLI (taraseo.exe)
+    ├── settings/                # Interfaz gráfica de configuración en Slint/C++ (TaraseoApp.exe)
     ├── setup/                   # Instalador WiX (setup.wxs) y acción personalizada (ca)
     ├── shared/                  # Código compartido, recursos (Taraseo.rc, Taraseo.ttf) y librerías
     └── tools/                   # Utilidades auxiliares de fuente, hash y versionado
@@ -152,5 +160,5 @@ Taraseo/
 ## Licencias y procedencia
 
 - **Licencia del proyecto:** [AGPL-3.0-only](LICENSE).
-- **Licencias de terceros:** los textos completos se encuentran en `Licencias de terceros/` (`LICENSE-Shell`, `LICENSE-Shell-pro`, `LICENSE-Detours`, `LICENSE-doctest`, `LICENSE-nlohmann`, `LICENSE-rubicbg` y `LICENSE-ThorVG`).
+- **Licencias de terceros:** los textos completos se encuentran en `Licencias de terceros/` (`LICENSE-Shell`, `LICENSE-Shell-pro`, `LICENSE-Detours`, `LICENSE-doctest`, `LICENSE-nlohmann`, `LICENSE-rubicbg`, `LICENSE-Slint` y `LICENSE-ThorVG`).
 - **Trazabilidad:** el origen y estado de cada archivo derivado o incorporado de terceros está documentado en [PROVENANCE.md](PROVENANCE.md).

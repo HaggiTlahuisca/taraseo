@@ -1,12 +1,6 @@
 ﻿/*
-	Develop menu
-	Default configuration adapted from Abdullah Masood's Nilesoft Shell config
-	(https://github.com/Abdullah-Masood-05/nilesoft-shell-config, MIT),
-	itself based on the stock develop.nss.
-
-	From that config: the menu only shows while SHIFT is held, and the
-	machine-specific tools (reshack, peview, Web server under D:\config\...)
-	are gone. Items for tools that are not installed are hidden.
+	Menú de desarrollo (visible al mantener presionada la tecla Mayús).
+	Los elementos de herramientas que no estén instaladas se ocultan automáticamente.
 */
 menu(mode="multiple" title=loc.develop vis=key.shift() sep=sep.bottom image=\uE26E)
 {

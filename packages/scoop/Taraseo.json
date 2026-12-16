@@ -6,7 +6,7 @@
     "architecture": {
         "64bit": {
             "url": "https://github.com/HaggiTlahuisca/taraseo/releases/download/v1.0.0/Taraseo-1.0.0-x64-portable.zip",
-            "hash": "856e2445c50c5a2d871b104c521430e56a86271a5500532669cde634cfedd032"
+            "hash": "3eb104ffe5eab15d5374ccf98e44617546f6b68e77b232ad478ec8302716cc03"
         }
     },
     "bin": "taraseo.exe",

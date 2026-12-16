@@ -49,11 +49,13 @@ menu(mode="multiple" title=title.more_options image=icon.more_options)
 }
 
 import 'imports/terminal.nss'
+import 'imports/clipboard.nss'
+import 'imports/new.nss'
 import 'imports/file-manage.nss'
 import 'imports/develop.nss'
 import 'imports/goto.nss'
 import 'imports/taskbar.nss'
+import 'imports/uwt.nss'
 
-// Copy / New file / System menus, from Abdullah Masood's config
-// (https://github.com/Abdullah-Masood-05/nilesoft-shell-config)
+// Menús de nuevo archivo y sistema
 import 'imports/my-tools.nss'

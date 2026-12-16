@@ -5,6 +5,7 @@
 #include <msi.h>
 #include <msiquery.h>
 #include <string>
+#include <vector>
 #pragma comment(lib, "shlwapi.lib")
 #pragma comment(lib, "msi.lib")
 #pragma comment(lib, "advapi32.lib")
@@ -119,7 +120,11 @@ constexpr auto upgrading = L"UPGRADINGPRODUCTCODE";
 	replace or remove the exe without a "files in use" prompt.
 */
 constexpr auto APPEXE = L"TaraseoApp.exe";
-constexpr auto APPWINDOWCLASS = L"TaraseoPro.Instance";
+constexpr auto APPWINDOWCLASS = L"Taraseo.TaraseoApp.Instance";
+constexpr auto LEGACYAPPWINDOWCLASS = L"Nilesoft.ShellPro.Instance";
+constexpr auto UPGRADECODE_LEGACY = L"{7BCA6512-254B-456F-8F08-AAD7508BEE00}";
+constexpr auto UPGRADECODE_TARASEO = L"{9D4E7A21-6C38-4F1B-9A5E-2B8C4E10F7A1}";
+constexpr auto CLSID_INPROC_KEY = L"Software\\Classes\\CLSID\\{BAE3934B-8A6A-4BFB-81BD-3FC599A1BAF1}\\InprocServer32";
 constexpr UINT APPMSGQUIT = WM_APP + 3;
 constexpr auto APPRUNKEY = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 constexpr auto APPRUNVALUE = L"Taraseo";
@@ -127,12 +132,12 @@ constexpr auto APPRUNVALUE = L"Taraseo";
 // again, in the tray.
 constexpr auto PROPAPPCLOSED = L"SHELLPROAPPCLOSED";
 
-static bool CloseRunningApp()
+static bool CloseWindowByClass(const wchar_t *window_class)
 {
 	bool closed = false;
 	for(int tries = 0; tries < 3; tries++)
 	{
-		HWND hwnd = ::FindWindowW(APPWINDOWCLASS, nullptr);
+		HWND hwnd = ::FindWindowW(window_class, nullptr);
 		if(!hwnd)
 			break;
 		DWORD pid = 0;
@@ -149,6 +154,11 @@ static bool CloseRunningApp()
 		closed = true;
 	}
 	return closed;
+}
+
+static bool CloseRunningApp()
+{
+	return CloseWindowByClass(APPWINDOWCLASS);
 }
 
 // The current user's Run entry, when it starts this installation's app.
@@ -725,6 +735,227 @@ UINT __stdcall ValidatePath(MSIHANDLE hInstall)
 			return ERROR_INSTALL_FAILURE;
 		}
 	}
+	return ERROR_SUCCESS;
+}
+
+static std::wstring NormalizeDir(std::wstring path)
+{
+	while(!path.empty() && (path.back() == L'\\' || path.back() == L'/'))
+		path.pop_back();
+	return path;
+}
+
+static bool SameDir(const std::wstring &a, const std::wstring &b)
+{
+	auto na = NormalizeDir(a);
+	auto nb = NormalizeDir(b);
+	return !na.empty() && na.size() == nb.size() && ::_wcsicmp(na.c_str(), nb.c_str()) == 0;
+}
+
+static std::wstring QueryMsiProductProp(const wchar_t *product_code, const wchar_t *prop)
+{
+	DWORD len = 0;
+	if(ERROR_SUCCESS != ::MsiGetProductInfoW(product_code, prop, nullptr, &len) || len == 0)
+		return {};
+	std::wstring value(len + 1, L'\0');
+	DWORD size = len + 1;
+	if(ERROR_SUCCESS != ::MsiGetProductInfoW(product_code, prop, value.data(), &size))
+		return {};
+	value.resize(size);
+	return value;
+}
+
+static bool ReadRegistryString(HKEY root, const wchar_t *subkey, std::wstring &out)
+{
+	DWORD size = 0;
+	constexpr DWORD flags = RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ | RRF_SUBKEY_WOW6464KEY;
+	if(ERROR_SUCCESS != ::RegGetValueW(root, subkey, nullptr, flags, nullptr, nullptr, &size) || size < sizeof(wchar_t))
+		return false;
+	std::wstring raw(size / sizeof(wchar_t) + 1, L'\0');
+	size = static_cast<DWORD>(raw.size() * sizeof(wchar_t));
+	if(ERROR_SUCCESS != ::RegGetValueW(root, subkey, nullptr, flags, nullptr, raw.data(), &size))
+		return false;
+	raw.resize(::wcsnlen(raw.c_str(), raw.size()));
+	if(raw.empty())
+		return false;
+	std::wstring expanded(MAX_PATH * 2, L'\0');
+	DWORD n = ::ExpandEnvironmentStringsW(raw.c_str(), expanded.data(), static_cast<DWORD>(expanded.size()));
+	if(n > 0 && n <= expanded.size())
+	{
+		expanded.resize(n - 1);
+		out = std::move(expanded);
+	}
+	else
+	{
+		out = std::move(raw);
+	}
+	return !out.empty();
+}
+
+/*
+	Detecta instalaciones previas de Shell, Shell Pro o Taraseo (por MSI o registro
+	manual/portable) durante InstallUISequence, pregunta al usuario si desea
+	desinstalarlas y ejecuta la desinstalación antes de continuar.
+*/
+extern "C" UINT __stdcall CheckPreviousInstalls(MSIHANDLE hInstall)
+{
+	MSI msi(hInstall);
+
+	// Solo preguntar en instalaciones interactivas (no en /qn silenciosas).
+	std::wstring ui_level;
+	if(msi.get(L"UILevel", ui_level) && !ui_level.empty())
+	{
+		if(::_wtoi(ui_level.c_str()) < 4)
+			return ERROR_SUCCESS;
+	}
+
+	const std::wstring current_product = msi.ProductCode();
+
+	struct MsiInstall
+	{
+		std::wstring code;
+		std::wstring name;
+		std::wstring version;
+		std::wstring dir;
+	};
+	struct ManualInstall
+	{
+		std::wstring dir;
+		std::wstring exe;
+	};
+
+	std::vector<MsiInstall> msi_installs;
+	std::vector<ManualInstall> manual_installs;
+
+	const wchar_t *upgrade_codes[] = { UPGRADECODE_LEGACY, UPGRADECODE_TARASEO };
+	for(const wchar_t *upgrade_code : upgrade_codes)
+	{
+		wchar_t product_code[39]{};
+		for(DWORD idx = 0; ERROR_SUCCESS == ::MsiEnumRelatedProductsW(upgrade_code, 0, idx, product_code); ++idx)
+		{
+			if(!current_product.empty() && ::_wcsicmp(product_code, current_product.c_str()) == 0)
+				continue;
+
+			bool duplicate = false;
+			for(const auto &existing : msi_installs)
+			{
+				if(::_wcsicmp(existing.code.c_str(), product_code) == 0)
+				{
+					duplicate = true;
+					break;
+				}
+			}
+			if(duplicate)
+				continue;
+
+			MsiInstall item;
+			item.code = product_code;
+			item.name = QueryMsiProductProp(product_code, INSTALLPROPERTY_PRODUCTNAME);
+			if(item.name.empty())
+				item.name = L"Instalación anterior";
+			item.version = QueryMsiProductProp(product_code, INSTALLPROPERTY_VERSIONSTRING);
+			item.dir = QueryMsiProductProp(product_code, INSTALLPROPERTY_INSTALLLOCATION);
+			msi_installs.push_back(std::move(item));
+		}
+	}
+
+	// Detectar instalaciones portables o manuales registradas por CLSID.
+	const HKEY roots[] = { HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER };
+	for(HKEY root : roots)
+	{
+		std::wstring dll_path;
+		if(!ReadRegistryString(root, CLSID_INPROC_KEY, dll_path))
+			continue;
+		auto slash = dll_path.find_last_of(L"\\/");
+		if(slash == std::wstring::npos)
+			continue;
+		std::wstring dir = dll_path.substr(0, slash);
+
+		bool covered = false;
+		for(const auto &m : msi_installs)
+		{
+			if(SameDir(m.dir, dir))
+			{
+				covered = true;
+				break;
+			}
+		}
+		if(!covered)
+		{
+			for(const auto &man : manual_installs)
+			{
+				if(SameDir(man.dir, dir))
+				{
+					covered = true;
+					break;
+				}
+			}
+		}
+		if(covered)
+			continue;
+
+		std::wstring exe = dir + L"\\taraseo.exe";
+		if(!::PathFileExistsW(exe.c_str()))
+		{
+			exe = dir + L"\\shell.exe";
+			if(!::PathFileExistsW(exe.c_str()))
+				continue;
+		}
+		manual_installs.push_back({ std::move(dir), std::move(exe) });
+	}
+
+	if(msi_installs.empty() && manual_installs.empty())
+		return ERROR_SUCCESS;
+
+	std::wstring message = L"Se detectaron las siguientes instalaciones previas en este equipo:\n\n";
+	for(const auto &m : msi_installs)
+	{
+		message += L"• ";
+		message += m.name;
+		if(!m.version.empty())
+		{
+			message += L" ";
+			message += m.version;
+		}
+		message += L" (instalador MSI)\n";
+	}
+	for(const auto &man : manual_installs)
+	{
+		message += L"• Instalación manual o portable en ";
+		message += man.dir;
+		message += L"\n";
+	}
+	message += L"\nMantener otra instalación registrada puede causar conflictos en el menú contextual.\n\n";
+	message += L"¿Deseas desinstalar las instalaciones anteriores antes de continuar?\n\n";
+	message += L"• Sí: desinstalar las versiones anteriores y continuar.\n";
+	message += L"• No: continuar sin desinstalar.\n";
+	message += L"• Cancelar: salir del instalador.";
+
+	int choice = ::MessageBoxW(
+		::GetForegroundWindow(),
+		message.c_str(),
+		L"Taraseo",
+		MB_YESNOCANCEL | MB_ICONQUESTION | MB_DEFBUTTON1 | MB_SETFOREGROUND);
+
+	if(choice == IDCANCEL)
+		return ERROR_INSTALL_USEREXIT;
+
+	if(choice == IDYES)
+	{
+		CloseWindowByClass(LEGACYAPPWINDOWCLASS);
+		CloseWindowByClass(APPWINDOWCLASS);
+
+		for(const auto &m : msi_installs)
+		{
+			std::wstring params = L"/x " + m.code + L" /passive /norestart";
+			ShellExec(L"msiexec.exe", params.c_str(), nullptr, false, SW_SHOWNORMAL, true);
+		}
+		for(const auto &man : manual_installs)
+		{
+			ShellExec(man.exe.c_str(), L"-u -s -t", man.dir.c_str(), true, SW_HIDE, true);
+		}
+	}
+
 	return ERROR_SUCCESS;
 }
 

@@ -76,6 +76,7 @@ Taraseo loads `src/bin/imports/lang/es-MX.nss` by default and automatically matc
    dotnet tool install --global wix
    ```
 3. **PowerShell** (built into Windows) for packaging scripts and SHA-256 hash generation.
+4. **CMake 3.25+** and **Rust stable (`x86_64-pc-windows-msvc`, 1.92+)** to build the `TaraseoApp.exe` settings GUI (`src/settings`, built with Slint 1.18.1 under GPLv3).
 
 ### Cloning the repository
 ```powershell
@@ -93,7 +94,13 @@ cd taraseo
    ```powershell
    .\scripts\build-x86-dll.ps1
    ```
-3. **Optional ThorVG rebuild (static libraries):**
+3. **Settings GUI app (`src/bin/TaraseoApp.exe`, x64 with static Slint):**
+   ```powershell
+   cd src\settings
+   cmake --preset x64-release
+   cmake --build --preset x64-release
+   ```
+4. **Optional ThorVG rebuild (static libraries):**
    - Prebuilt static libraries (`thorvg-x64.lib`, `thorvg-x86.lib`, and `thorvg-arm64.lib`) are already located in `src/shared/Library/`. If you need to rebuild them, build `src/3rdparty/thorvg/vc/thorvg.vcxproj` in `Release` for `x64`, `Win32`, and `ARM64`.
 
 ### Packaging (MSI installer and portable ZIP)
@@ -141,7 +148,8 @@ Taraseo/
     ├── 3rdparty/                # Third-party libraries (Detours and ThorVG v1.1.4)
     ├── bin/                     # Default configuration (taraseo.nss), imports/, and snippets/
     ├── dll/                     # Context menu shell extension (taraseo.dll)
-    ├── exe/                     # Registration, UI window, and CLI executable (taraseo.exe)
+    ├── exe/                     # Registration, launcher, and CLI executable (taraseo.exe)
+    ├── settings/                # Settings GUI app in Slint/C++ (TaraseoApp.exe)
     ├── setup/                   # WiX installer (setup.wxs) and custom action (ca)
     ├── shared/                  # Shared code, resources (Taraseo.rc, Taraseo.ttf), and libraries
     └── tools/                   # Auxiliary font, hash, and versioning tools
@@ -152,5 +160,5 @@ Taraseo/
 ## Licensing and provenance
 
 - **Project license:** [AGPL-3.0-only](LICENSE).
-- **Third-party licenses:** full license texts are kept in `Licencias de terceros/` (`LICENSE-Shell`, `LICENSE-Shell-pro`, `LICENSE-Detours`, `LICENSE-doctest`, `LICENSE-nlohmann`, `LICENSE-rubicbg`, and `LICENSE-ThorVG`).
+- **Third-party licenses:** full license texts are kept in `Licencias de terceros/` (`LICENSE-Shell`, `LICENSE-Shell-pro`, `LICENSE-Detours`, `LICENSE-doctest`, `LICENSE-nlohmann`, `LICENSE-rubicbg`, `LICENSE-Slint`, and `LICENSE-ThorVG`).
 - **Provenance:** the origin and status of every third-party or adapted file are documented in [PROVENANCE.md](PROVENANCE.md).

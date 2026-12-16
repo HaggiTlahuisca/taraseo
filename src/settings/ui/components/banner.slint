@@ -1,0 +1,76 @@
+import { Tokens } from "../theme/tokens.slint";
+import { Icons } from "../theme/icons.slint";
+import { AppButton } from "controls.slint";
+import { ActionHeader } from "action-header.slint";
+
+// A small square "x" button.
+export component CloseGlyph inherits Rectangle {
+    callback clicked;
+    width: 32px;
+    height: 32px;
+    border-radius: Tokens.radius-sm;
+    background: ta.has-hover ? Tokens.hover : transparent;
+    animate background { duration: Tokens.fast; }
+    accessible-role: button;
+    accessible-label: @tr("Close");
+    accessible-action-default => { root.clicked(); }
+
+    Image {
+        source: Icons.close;
+        width: 14px;
+        height: 14px;
+        colorize: Tokens.text-2;
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// InfoBar-style message: icon, title, text, an optional action and close button.
+export component Banner inherits Rectangle {
+    in property <string> kind: "info"; // info | ok | warning | error
+    in property <string> title;
+    in property <string> text;
+    in property <string> action-label;
+    in property <bool> action-enabled: true;
+    in property <bool> closable;
+    callback action();
+    callback close();
+
+    // Grow with the text: two lines (title + message) must never be clipped.
+    min-height: max(48px, content.preferred-height);
+    preferred-height: content.preferred-height;
+    border-radius: Tokens.radius-lg;
+    border-width: 1px;
+    border-color: Tokens.stroke;
+    background: Tokens.status-bg(root.kind);
+    animate background { duration: Tokens.normal; }
+
+    // The action (and the close button) go under the text when the banner is narrow.
+    content := VerticalLayout {
+        padding-left: Tokens.s4;
+        padding-right: Tokens.s2;
+        padding-top: Tokens.s3;
+        padding-bottom: Tokens.s3;
+
+        ActionHeader {
+            icon: Icons.status(root.kind);
+            icon-color: Tokens.status-color(root.kind);
+            icon-size: 18px;
+            title: root.title;
+            title-size: Tokens.body;
+            description: root.text;
+            description-size: Tokens.body;
+            min-text-width: 240px;
+            if root.action-label != "": AppButton {
+                text: root.action-label;
+                enabled: root.action-enabled;
+                clicked => { root.action(); }
+            }
+            if root.closable: CloseGlyph {
+                clicked => { root.close(); }
+            }
+        }
+    }
+}

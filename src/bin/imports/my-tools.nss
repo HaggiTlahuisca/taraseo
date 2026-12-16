@@ -1,24 +1,6 @@
 /*
-	My Tools: New file and System menus
-
-	By Abdullah Masood (@Abdullah-Masood-05), from
-	https://github.com/Abdullah-Masood-05/nilesoft-shell-config
-	(imports/my-tools.nss, MIT). Shipped here as part of the default
-	configuration and imported last by taraseo.nss.
-
-	Changes from the original:
-	  - titles go through loc.* (English strings in imports/lang/en.nss)
-	  - the Copy menu is left out: File manage > Copy path covers it
-	  - empty entries (no extension, no parent) are hidden
-	  - New file no longer truncates an existing file of the same name
-	  - Restart Explorer uses the built-in command.restart_explorer
-	  - Empty Recycle Bin uses the built-in command.empty_recycle_bin
-	    (PowerShell's Clear-RecycleBin could fail without telling you)
-	  - Empty Recycle Bin, Sign out, Restart and Shut down ask first
-
-	Icons: icon.<name> come from imports/images.nss and are drawn as shapes, so
-	they show on any PC (image.mdl(\uXXXX) needs the "Segoe MDL2 Assets" font,
-	which some PCs lack); a #rrggbb value draws a colour chip.
+	Herramientas: menús de nuevo archivo y sistema.
+	Incluido como parte de la configuración predeterminada de Taraseo.
 */
 
 
