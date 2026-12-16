@@ -1,0 +1,388 @@
+﻿
+<?include var.wxi ?>
+
+<!--
+	The UpgradeCode is upstream Taraseo's and must not change: it is how this
+	package finds an installed Taraseo (upstream or Pro) and upgrades it in place.
+-->
+<?define UpgradeCode = '{7BCA6512-254B-456F-8F08-AAD7508BEE00}' ?>
+<?define Platform = '$(sys.BUILDARCH)' ?>
+<?define Name = 'Taraseo' ?>
+<!--
+	FullName is the install folder, and stays "Taraseo" on purpose: the
+	components keep their GUIDs, so they have to keep their paths for a major upgrade
+	over upstream to replace the files in place, and taraseo.exe, ca.dll and the app
+	(TaraseoApp.exe) expect "Program Files\Taraseo". ProductName and
+	Manufacturer are what users see (setup dialogs, Installed apps, the Start menu).
+-->
+<?define FullName = 'Taraseo' ?>
+<?define ProductName = 'Taraseo' ?>
+<?define Manufacturer = 'Taraseo' ?>
+<?define Info = 'Administrador del menú contextual del Explorador de archivos de Windows' ?>
+<?define bin = '..\..\bin' ?>
+<?define PlatformProgramFilesFolder = 'ProgramFiles6432Folder' ?>
+
+<!--
+<?if $(var.Platform) = x64 ?>
+	<?define PlatformProgramFilesFolder = 'ProgramFiles64Folder' ?>
+<?elseif $(var.Platform) = arm64 ?>
+	<?define PlatformProgramFilesFolder = 'ProgramFiles64Folder' ?>
+<?else ?>
+	<?define PlatformProgramFilesFolder = 'ProgramFilesFolder' ?>
+<?endif ?>
+-->
+
+<Wix xmlns='http://wixtoolset.org/schemas/v4/wxs'>
+	<Package
+		Language='1033'
+		Codepage='65001'
+		InstallerVersion='500'
+		Compressed='yes'
+		Scope='perMachine'
+		UpgradeCode='$(var.UpgradeCode)'
+		Manufacturer='$(var.Manufacturer)'
+		Name='$(var.ProductName)'
+		Version='$(var.Version)'>
+		<!--
+			No ProductCode: WiX generates a new one for every build. The fixed one in
+			var.wxi made two releases the "same product", so installing a newer build
+			over an older one failed with error 1638 instead of doing the major upgrade.
+		-->
+
+		<SummaryInformation
+			Comments='$(var.ProductName)'
+			Description='$(var.ProductName) $(var.Version) $(var.Platform) Setup'
+			Keywords='context-menu, right-click, file-explorer' />
+
+		<Media Id='1' EmbedCab='yes' Cabinet='main.cab' CompressionLevel='high' />
+
+		<Binary Id='WixUI_Banner' SourceFile='res\WixUI_Banner.png' />
+		<Binary Id='WixUI_Dialog' SourceFile='res\WixUI_Dialog.png' />
+		<Binary Id='WixUI_Bmp_Up' SourceFile='res\WixUI_Bmp_Up.bmp' />
+		<Binary Id='WixUI_Bmp_New' SourceFile='res\WixUI_Bmp_New.bmp' />
+		<Binary Id='WixUI_Ico_Exclam' SourceFile='res\WixUI_Ico_Exclam.ico' />
+		<Binary Id='WixUI_Ico_Info' SourceFile='res\WixUI_Ico_Info.ico' />
+		<Binary Id='CA' SourceFile='$(var.bin)\ca.dll' />
+
+		<Property Id='WIXUI_INSTALLDIR' Value='INSTALLFOLDER' />
+		<Property Id='WixUIRMOption' Value='UseRM' />
+		<Property Id='MSIRESTARTMANAGERCONTROL' Value='Disable' />
+		<Property Id='DefaultUIFont' Value='WixUI_Font_Normal' />
+		<Property Id='ErrorDialog' Value='ErrorDlg' />
+		<Property Id='ARPNOMODIFY' Value='1' Secure='yes' />
+		<Property Id='ARPNOREPAIR' Value='1' Secure='yes' />
+		<Property Id='BURNMSIMODIFY' Value='0' Secure='yes' />
+		<Property Id='BURNMSIREPAIR' Value='0' Secure='yes' />
+		<Property Id='BURNMSIUNINSTALL' Value='1' Secure='yes' />
+		
+		<StandardDirectory Id='$(var.PlatformProgramFilesFolder)'>
+			<Directory Id='INSTALLFOLDER' Name='$(var.FullName)'>
+				<Directory Id='IMPORTS' Name='imports'>
+					<!--
+						NeverOverwrite is not set, for the same reason as on CONFIG and LANG:
+						during a major upgrade it resolved IMPORTS to "install nothing" while
+						the old product's files were still on disk, and the removal of the
+						old product (RemoveExistingProducts) then deleted imports\*.nss.
+						Without it the new product owns the component; Windows Installer
+						still keeps an unversioned file the user has edited (Modified date
+						later than Create date).
+					-->
+					<Component Id='IMPORTS' Guid='{FF987BEA-6195-4C05-8523-00936A1BD0E2}'>
+						<File Id='theme.nss' Source='$(var.bin)\imports\theme.nss' />
+						<File Id='goto.nss' KeyPath='yes' Source='$(var.bin)\imports\goto.nss' />
+						<File Id='modify.nss' Source='$(var.bin)\imports\modify.nss' />
+						<File Id='images.nss' Source='$(var.bin)\imports\images.nss' />
+						<File Id='taskbar.nss' Source='$(var.bin)\imports\taskbar.nss' />
+						<File Id='develop.nss' Source='$(var.bin)\imports\develop.nss' />
+						<File Id='file_manage.nss' Source='$(var.bin)\imports\file-manage.nss' />
+						<File Id='terminal.nss' Source='$(var.bin)\imports\terminal.nss' />
+					</Component>
+				<Directory Id='LANG' Name='lang'>
+					<!--
+						The original seven translations keep their component, GUID and file
+						list unchanged, so a major upgrade keeps resolving them to the same
+						component. Every other imports\lang\*.nss is harvested by the Files
+						element in the APPLICATION feature below, one generated component
+						per file, so a new translation ships without editing this file.
+
+						NeverOverwrite is not set, for the same reason as on CONFIG: it
+						resolved LANG to "install nothing" during costing, and the removal
+						of the old product then deleted every language file. Without it,
+						translations are refreshed on upgrade unless the user edited them
+						(Windows Installer keeps an unversioned file whose Modified date is
+						later than its Create date).
+					-->
+					<Component Id='LANG' Guid='{FF987BEA-6195-4C05-8523-00936A1BD092}'>
+						<File Id='en.nss' Source='$(var.bin)\imports\lang\en.nss' />
+						<File Id='ar.nss' Source='$(var.bin)\imports\lang\ar.nss' />
+						<File Id='de_DE.nss' Source='$(var.bin)\imports\lang\de-DE.nss' />
+						<File Id='ko.nss' Source='$(var.bin)\imports\lang\ko.nss' />
+						<File Id='no.nss' Source='$(var.bin)\imports\lang\no.nss' />
+						<File Id='pt_BR.nss' Source='$(var.bin)\imports\lang\pt-BR.nss' />
+						<File Id='zh_CN.nss' Source='$(var.bin)\imports\lang\zh-CN.nss' />
+					</Component>
+				</Directory>
+				</Directory>
+				<!--
+					The app's bundled snippets (its Snippets page), for reading: the app has its own
+					copy inside TaraseoApp.exe and never reads these. Harvested by the Files
+					element in the APPLICATION feature below, one generated component per file.
+					rubicbg: RubicBG's snippets (CC0-1.0, with his LICENSE.txt).
+				-->
+				<Directory Id='SNIPPETS' Name='snippets'>
+					<Directory Id='SNIPPETS_RUBICBG' Name='rubicbg' />
+				</Directory>
+					<Component Id='APPLICATION' Guid='{ED9EFE4B-E83D-42BB-8938-F72B13A2FAD2}'>
+					<CreateFolder Directory='INSTALLFOLDER' />
+					<File Id='taraseo.exe' Checksum='yes' Name='taraseo.exe' KeyPath='yes' Source='$(var.bin)\taraseo.exe' />
+					<File Id='taraseo.dll' Checksum='yes' Name='taraseo.dll' Source='$(var.bin)\taraseo.dll' />
+					<File Id='readme.txt' Name='readme.txt' Source='$(var.bin)\readme.txt' />
+					<File Id='license.txt' Name='LICENSE' Source='$(var.bin)\license.txt' />
+				</Component>
+<?ifdef X86Dll ?>
+				<!--
+					The 32-bit copy of taraseo.dll (x64 package only). 32-bit programs on 64-bit
+					Windows resolve the CLSID in the 32-bit registry view and cannot load the
+					64-bit taraseo.dll. taraseo.exe -register points that view at this file; it sits
+					next to taraseo.dll so the config and imports are found the same way.
+				-->
+				<Component Id='APPLICATION_X86' Guid='{5D2F7C1E-8B34-4A6D-9E0A-3C71B5F2A8D4}'>
+					<File Id='taraseo.x86.dll' Checksum='yes' Name='taraseo.x86.dll' KeyPath='yes' Source='$(var.X86Dll)' />
+				</Component>
+<?endif ?>
+				<!--
+					NeverOverwrite is deliberately *not* set on CONFIG. It resolves the
+					component to "install nothing" during costing, while the old
+					product's taraseo.nss is still on disk, so the removal of the old
+					product (RemoveExistingProducts) then deleted the user's config.
+					Without it the new product owns the component and the removal
+					leaves the file alone; the custom actions OnUpdate (backup) and
+					OnRestoreConfig (restore) put back a customised config that the
+					stock one would otherwise replace.
+
+					  https://learn.microsoft.com/en-us/windows/win32/msi/component-table
+				-->
+				<Component Id='CONFIG' Guid='{BEC55C6A-30C7-4E1F-B64D-8636AB379E31}'>
+					<File Id='taraseo.nss' Name='taraseo.nss' KeyPath='yes' Source='$(var.bin)\taraseo.nss' />
+				</Component>
+				<Component Id='CLEANUP' Guid='{838501CD-485B-4587-9195-6CFB416202B9}' KeyPath='yes'>
+					<RemoveFile Id='PurgeAppFiles' Name='*.*' On='uninstall' Directory='INSTALLFOLDER' />
+					<RemoveFolder Id='PurgeAppFolder' On='uninstall' Directory='INSTALLFOLDER' />
+				</Component>
+				<!-- The Installed apps icon: the app's where there is one, else taraseo.exe's (the same logo). -->
+				<Component Id='DisplayIcon' Guid='{69292D86-8518-4C68-867C-192767154C54}'>
+<?ifdef AppExe ?>
+					<RegistryValue Id='DisplayIcon' Key='SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\[ProductCode]'
+						Name='DisplayIcon' Root='HKLM' Type='string' Value='[!TaraseoApp.exe]' KeyPath='yes'/>
+<?else ?>
+					<RegistryValue Id='DisplayIcon' Key='SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\[ProductCode]'
+						Name='DisplayIcon' Root='HKLM' Type='string' Value='[!taraseo.exe]' KeyPath='yes'/>
+<?endif ?>
+				</Component>
+			</Directory>
+		</StandardDirectory>
+		<!--
+			The one Start menu entry, "Taraseo". ProgramMenuFolder is the
+			all-users Start menu, because the package is per-machine. The HKCU key path is
+			there because ICE38/ICE43 want a per-user key path for a shortcut.
+
+			Earlier packages had two entries in other components: "Taraseo" (to
+			taraseo.exe; component StartMenuShortcut, {41AFAF39-4B3F-4D1E-800E-DD3231C004C9},
+			also upstream's) and "Taraseo Settings" (to settings.exe; component
+			SettingsShortcut, {FDF5A611-42D0-4720-8607-A18485D853D6}), with settings.exe in
+			SettingsExe, {F27A72F1-038C-48AD-BFF4-942526AFDF03}. Those GUIDs must not be
+			reused: this package doesn't have them, so RemoveExistingProducts removes them
+			with the old product, which deletes both old shortcuts and settings.exe. A reused
+			GUID would stay installed (now owned by this product) and leave the old
+			shortcut or file behind. The key path is a new value for the same reason: the
+			old components' values are removed with them.
+		-->
+		<StandardDirectory Id='ProgramMenuFolder'>
+			<Component Id='AppShortcut' Guid='{320BF04E-03FB-4996-9200-8B6718BA6A5D}'>
+<?ifdef AppExe ?>
+				<!--
+					The app, with the AppUserModelID the app gives itself (main.cpp), so a
+					pinned taskbar button and the running window are one icon.
+				-->
+				<Shortcut Id='AppShortcut' Directory='ProgramMenuFolder' Name='$(var.ProductName)' Description='$(var.Info)'
+					WorkingDirectory='INSTALLFOLDER' Target='[!TaraseoApp.exe]'>
+					<ShortcutProperty Key='System.AppUserModel.ID' Value='Taraseo' />
+				</Shortcut>
+<?else ?>
+				<!-- No app in this package (x86): taraseo.exe, which then shows its own window. -->
+				<Shortcut Id='AppShortcut' Directory='ProgramMenuFolder' Name='$(var.ProductName)' Description='$(var.Info)'
+					WorkingDirectory='INSTALLFOLDER' Target='[!taraseo.exe]' />
+<?endif ?>
+				<RegistryValue Key='Software\Taraseo' Root='HKCU' Name='StartMenuShortcut' Type='integer' Value='1' KeyPath='yes' />
+			</Component>
+		</StandardDirectory>
+<?ifdef AppExe ?>
+		<!--
+			The app, Taraseo (TaraseoApp.exe, x64). AppExe is defined by
+			setup.wixproj only for x64 and ARM64 builds, and only when the exe exists: Win32
+			has no app, and ARM64 ships the x64 exe, which runs under emulation. A new
+			component GUID, not settings.exe's (see above), so upgrades delete settings.exe.
+		-->
+		<ComponentGroup Id='App'>
+			<Component Id='AppExe' Directory='INSTALLFOLDER' Guid='{64B4DEA1-658B-4528-B03B-20A05055877A}'>
+				<File Id='TaraseoApp.exe' Name='TaraseoApp.exe' Checksum='yes' KeyPath='yes' Source='$(var.AppExe)' />
+			</Component>
+		</ComponentGroup>
+
+		<!-- "Open Taraseo" on the finish page (ExitDialog in ui.wxi). -->
+		<Property Id='WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT' Value='Abrir $(var.ProductName)' />
+		<Property Id='WIXUI_EXITDIALOGOPTIONALCHECKBOX' Value='1' />
+		<!--
+			Runs from the UI sequence, so in the msiexec client process: as the user who
+			started setup, not elevated unless setup itself was started elevated.
+		-->
+		<CustomAction Id='LaunchApp' FileRef='TaraseoApp.exe' ExeCommand='' Return='asyncNoWait' />
+<?endif ?>
+<!--
+		<ComponentGroup Id="IMPORTFiles" Directory="IMPORTS">
+			<Files Include="$(var.bin)\imports\*.nss" />
+		</ComponentGroup>
+-->
+		<Feature Id='APPLICATION' Title='$(var.ProductName)' Level='1'>
+			<ComponentRef Id='APPLICATION' />
+<?ifdef X86Dll ?>
+			<ComponentRef Id='APPLICATION_X86' />
+<?endif ?>
+			<ComponentRef Id='CONFIG' />
+			<ComponentRef Id='IMPORTS' />
+			<ComponentRef Id='LANG' />
+			<!--
+				Every other imports\*.nss (e.g. my-tools.nss), one generated component
+				per file, same as the translations below. The files already in the
+				IMPORTS component are excluded so their component stays unchanged.
+				The pattern is not recursive, so imports\lang is not picked up here.
+			-->
+			<Files Directory='IMPORTS' Include='$(var.bin)\imports\*.nss'>
+				<Exclude Files='$(var.bin)\imports\theme.nss' />
+				<Exclude Files='$(var.bin)\imports\goto.nss' />
+				<Exclude Files='$(var.bin)\imports\modify.nss' />
+				<Exclude Files='$(var.bin)\imports\images.nss' />
+				<Exclude Files='$(var.bin)\imports\taskbar.nss' />
+				<Exclude Files='$(var.bin)\imports\develop.nss' />
+				<Exclude Files='$(var.bin)\imports\file-manage.nss' />
+				<Exclude Files='$(var.bin)\imports\terminal.nss' />
+			</Files>
+			<!-- All other translations; the ones already in LANG are excluded. -->
+			<Files Directory='LANG' Include='$(var.bin)\imports\lang\*.nss'>
+				<Exclude Files='$(var.bin)\imports\lang\en.nss' />
+				<Exclude Files='$(var.bin)\imports\lang\ar.nss' />
+				<Exclude Files='$(var.bin)\imports\lang\de-DE.nss' />
+				<Exclude Files='$(var.bin)\imports\lang\ko.nss' />
+				<Exclude Files='$(var.bin)\imports\lang\no.nss' />
+				<Exclude Files='$(var.bin)\imports\lang\pt-BR.nss' />
+				<Exclude Files='$(var.bin)\imports\lang\zh-CN.nss' />
+			</Files>
+			<!-- The bundled snippets and their catalog. -->
+			<Files Directory='SNIPPETS' Include='$(var.bin)\snippets\*.nss' />
+			<Files Directory='SNIPPETS' Include='$(var.bin)\snippets\catalog.json' />
+			<Files Directory='SNIPPETS_RUBICBG' Include='$(var.bin)\snippets\rubicbg\*.nss' />
+			<Files Directory='SNIPPETS_RUBICBG' Include='$(var.bin)\snippets\rubicbg\catalog.json' />
+			<Files Directory='SNIPPETS_RUBICBG' Include='$(var.bin)\snippets\rubicbg\LICENSE.txt' />
+			<ComponentRef Id='CLEANUP' />
+			<ComponentRef Id='AppShortcut' />
+			<ComponentRef Id='DisplayIcon' />
+<?ifdef AppExe ?>
+			<ComponentGroupRef Id='App' />
+<?endif ?>
+			<!--<ComponentGroupRef Id="IMPORTSFiles"/>-->
+		</Feature>
+		
+		<!-- Upgrade -->
+		<!--
+			"e" instead of the default "o": replace versioned files (taraseo.exe, taraseo.dll,
+			TaraseoApp.exe) whose version is equal, not only older. Pre-releases share
+			the file version 2.0.0.0, and with "o" an upgrade kept the previous build's
+			taraseo.exe ("Existing file is of an equal version"). Unversioned files (taraseo.nss,
+			imports) still follow the default rule, so files the user edited are kept.
+		-->
+		<Property Id='REINSTALLMODE' Value='emus' />
+		<Property Id='NEWPRODUCTFOUND' Secure='yes' />
+		<Property Id='UPGRADEFOUND' Secure='yes' />
+		
+		<CustomAction Id='OnDowngrading' Error='Ya hay una versión más reciente de [ProductName] instalada. El instalador se cerrará.' />
+		
+		<Upgrade Id='$(var.UpgradeCode)'>
+			<!--
+				Same-version upgrades are allowed: pre-releases (2.0.0-beta.1, -beta.2, ...)
+				share the MSI version 2.0.0, and each build must replace the previous one.
+				Only a strictly newer installed version blocks setup.
+			-->
+			<UpgradeVersion Property='NEWPRODUCTFOUND' Minimum='$(var.Version)' IncludeMinimum='no' OnlyDetect='yes' />
+			<UpgradeVersion Property='UPGRADEFOUND' Minimum='1.0.0' Maximum='$(var.Version)' IncludeMinimum='yes' IncludeMaximum='yes' />
+		</Upgrade>
+		
+		<InstallUISequence>
+			<Custom Action='OnDowngrading' After='FindRelatedProducts' Condition='NEWPRODUCTFOUND' />
+		</InstallUISequence>
+		<!-- End Upgrade -->
+		
+		<!--
+			taraseo.dll is mapped into every process that has raised a shell context
+			menu and cannot be overwritten, so it is renamed aside before the new
+			one is written. This runs twice on purpose: the immediate OnUpdate runs
+			as the invoking user (not elevated when the package was started that
+			way) and also backs up taraseo.nss; the deferred OnUpdateElevated runs in
+			the installer's elevated process before InstallFiles and catches a
+			rename the first one could not do. Rotation is a no-op when the path is
+			already free, so running both is harmless.
+		-->
+		<CustomAction Id='OnUpdate' Return='ignore' BinaryRef='CA' DllEntry='Update' />
+		<CustomAction Id='OnUpdateElevatedData' Property='OnUpdateElevated' Value='[INSTALLFOLDER]' />
+		<CustomAction Id='OnUpdateElevated' Execute='deferred' Impersonate='no' Return='ignore'
+					  BinaryRef='CA' DllEntry='Update' />
+		<!--
+			The other half of the config rescue: OnUpdate saved taraseo.nss and set
+			SHELLCONFIGSAVED; this puts it back once the package's own files are on
+			disk. Deferred and non-impersonating, because writing into Program Files
+			needs the installer's elevated context; a deferred action can read only
+			CustomActionData, hence the type 51 action that hands it the path.
+		-->
+		<CustomAction Id='OnRestoreConfigData' Property='OnRestoreConfig' Value='[INSTALLFOLDER]' />
+		<CustomAction Id='OnRestoreConfig' Execute='deferred' Impersonate='no' Return='ignore'
+					  BinaryRef='CA' DllEntry='RestoreConfig' />
+		<!--
+			Install runs "taraseo.exe -r -s -t -restart". Registering also repairs stale
+			registrations (RegistryConfig::RepairStale): any of Taraseo's three CLSIDs
+			still naming another taraseo.dll, e.g. a manual install in
+			C:\Windows\taraseo, is repointed to this one or removed together with its
+			Drive\shellex\FolderExtensions / overlay entry. The old files are left on
+			disk. Without this, Explorer loaded both DLLs and showed no menu at all.
+		-->
+		<CustomAction Id='OnInstall' Return='ignore' BinaryRef='CA' DllEntry='Install' />
+		<CustomAction Id='OnUninstall' Execute='firstSequence' Return='asyncWait' BinaryRef='CA' DllEntry='Uninstall' />
+		
+		<InstallExecuteSequence>
+			<Custom Action='OnDowngrading' After='FindRelatedProducts' Condition='NEWPRODUCTFOUND' />
+			<Custom Action='OnUninstall' After='FindRelatedProducts' Condition='(REMOVE ="ALL") AND (NOT UPGRADINGPRODUCTCODE)' />
+			<!--
+				After CostFinalize, not after FindRelatedProducts: directory properties
+				are not resolved until CostFinalize, so an earlier action reads
+				INSTALLFOLDER as empty whenever no UI sequence set it (a silent
+				install), and the custom action then falls back to locating Taraseo by
+				its registered CLSID - possibly a different installation.
+
+				"Installed" is the Windows Installer property and property names are
+				case-sensitive. These conditions used to read INSTALLED, which is never
+				set, so "NOT INSTALLED" was always true and the actions also ran during
+				maintenance (repair). NOT Installed is true for a first install and for
+				a major upgrade (the new ProductCode is not installed yet), which is
+				when taraseo.dll has to be rotated, the config saved, and Taraseo
+				registered.
+			-->
+			<Custom Action='OnUpdate' After='CostFinalize' Condition='(NOT Installed) AND (NOT REMOVE)' />
+			<Custom Action='OnUpdateElevatedData' Before='OnUpdateElevated' Condition='(NOT Installed) AND (NOT REMOVE)' />
+			<Custom Action='OnUpdateElevated' Before='InstallFiles' Condition='(NOT Installed) AND (NOT REMOVE)' />
+			<Custom Action='OnRestoreConfigData' Before='OnRestoreConfig' Condition='SHELLCONFIGSAVED AND (NOT REMOVE)' />
+			<Custom Action='OnRestoreConfig' After='InstallFiles' Condition='SHELLCONFIGSAVED AND (NOT REMOVE)' />
+			<Custom Action='OnInstall' After='InstallFinalize' Condition='(NOT Installed) AND (NOT REMOVE)' />
+			<RemoveExistingProducts After='InstallFinalize' />
+		</InstallExecuteSequence>
+
+		<?include ui.wxi ?>
+	</Package>
+</Wix>

@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|ARM64">
+      <Configuration>Release</Configuration>
+      <Platform>ARM64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>16.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{7E2A5C41-9B18-4D62-A3E7-1F8B6C9D4A20}</ProjectGuid>
+    <RootNamespace>thorvg</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>false</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(ProjectDir)..\..\..\shared\VC-LTL.props" Condition="Exists('$(ProjectDir)..\..\..\shared\VC-LTL.props')" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <OutDir>$(ProjectDir)..\..\..\shared\Library\</OutDir>
+    <IntDir>$(ProjectDir)obj\$(Platform)\$(Configuration)\</IntDir>
+    <TargetName Condition="'$(Platform)'=='x64'">thorvg-x64</TargetName>
+    <TargetName Condition="'$(Platform)'=='Win32'">thorvg-x86</TargetName>
+    <TargetName Condition="'$(Platform)'=='ARM64'">thorvg-arm64</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <ConformanceMode>true</ConformanceMode>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <CallingConvention>Cdecl</CallingConvention>
+      <ExceptionHandling>Async</ExceptionHandling>
+      <RuntimeTypeInfo>false</RuntimeTypeInfo>
+      <ControlFlowGuard>Guard</ControlFlowGuard>
+      <DebugInformationFormat>None</DebugInformationFormat>
+      <WholeProgramOptimization>false</WholeProgramOptimization>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
+      <Optimization>MaxSpeed</Optimization>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\inc;$(ProjectDir)..\src\common;$(ProjectDir)..\src\renderer;$(ProjectDir)..\src\renderer\cpu_engine;$(ProjectDir)..\src\modules;$(ProjectDir)..\src\modules\raw;$(ProjectDir)..\src\modules\svg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>TVG_STATIC;NOMINMAX;NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <DisableSpecificWarnings>4100;4244;4267;4305;4996;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <Lib>
+      <OutputFile>$(OutDir)$(TargetName)$(TargetExt)</OutputFile>
+    </Lib>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Platform)'=='Win32'">
+    <ClCompile>
+      <PreprocessorDefinitions>WIN32;TVG_STATIC;NOMINMAX;NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="config.h" />
+    <ClInclude Include="..\inc\thorvg.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Taraceo C bridge -->
+    <ClCompile Include="tvg_svg_render.cpp" />
+    <!-- common -->
+    <ClCompile Include="..\src\common\tvgArray.cpp" />
+    <ClCompile Include="..\src\common\tvgCompressor.cpp" />
+    <ClCompile Include="..\src\common\tvgMath.cpp" />
+    <ClCompile Include="..\src\common\tvgStr.cpp" />
+    <!-- renderer -->
+    <ClCompile Include="..\src\renderer\tvgAccessor.cpp" />
+    <ClCompile Include="..\src\renderer\tvgAnimation.cpp" />
+    <ClCompile Include="..\src\renderer\tvgCanvas.cpp" />
+    <ClCompile Include="..\src\renderer\tvgFill.cpp" />
+    <ClCompile Include="..\src\renderer\tvgInitializer.cpp" />
+    <ClCompile Include="..\src\renderer\tvgLoaderMgr.cpp" />
+    <ClCompile Include="..\src\renderer\tvgPaint.cpp" />
+    <ClCompile Include="..\src\renderer\tvgPicture.cpp" />
+    <ClCompile Include="..\src\renderer\tvgRender.cpp" />
+    <ClCompile Include="..\src\renderer\tvgSaver.cpp" />
+    <ClCompile Include="..\src\renderer\tvgScene.cpp" />
+    <ClCompile Include="..\src\renderer\tvgShape.cpp" />
+    <ClCompile Include="..\src\renderer\tvgTaskScheduler.cpp" />
+    <ClCompile Include="..\src\renderer\tvgText.cpp" />
+    <!-- renderer/cpu_engine -->
+    <ClCompile Include="..\src\renderer\cpu_engine\tvgSwBlendOp.cpp" />
+    <ClCompile Include="..\src\renderer\cpu_engine\tvgSwFill.cpp" />
+    <ClCompile Include="..\src\renderer\cpu_engine\tvgSwImage.cpp" />
+    <ClCompile Include="..\src\renderer\cpu_engine\tvgSwMemPool.cpp" />
+    <ClCompile Include="..\src\renderer\cpu_engine\tvgSwPostEffect.cpp" />
+    <ClCompile Include="..\src\renderer\cpu_engine\tvgSwRaster.cpp" />
+    <ClCompile Include="..\src\renderer\cpu_engine\tvgSwRasterCore.cpp" />
+    <ClCompile Include="..\src\renderer\cpu_engine\tvgSwRenderer.cpp" />
+    <ClCompile Include="..\src\renderer\cpu_engine\tvgSwRle.cpp" />
+    <ClCompile Include="..\src\renderer\cpu_engine\tvgSwShape.cpp" />
+    <ClCompile Include="..\src\renderer\cpu_engine\tvgSwStroke.cpp" />
+    <ClCompile Include="..\src\renderer\cpu_engine\tvgSwUtil.cpp" />
+    <!-- modules/raw -->
+    <ClCompile Include="..\src\modules\raw\tvgRawLoader.cpp" />
+    <!-- modules/svg -->
+    <ClCompile Include="..\src\modules\svg\tvgSvgBuilder.cpp" />
+    <ClCompile Include="..\src\modules\svg\tvgSvgCssStyle.cpp" />
+    <ClCompile Include="..\src\modules\svg\tvgSvgLoader.cpp" />
+    <ClCompile Include="..\src\modules\svg\tvgSvgPath.cpp" />
+    <ClCompile Include="..\src\modules\svg\tvgSvgUtil.cpp" />
+    <ClCompile Include="..\src\modules\svg\tvgXmlParser.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

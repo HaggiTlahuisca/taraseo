@@ -1,0 +1,26 @@
+
+PALETA TARASEO
+Núcleo de dos tintas + juego de acentos para el contenido del usuario. Los acentos nunca son cromo.
+NÚCLEO · NOGAL (superficies)
+#1E1511
+#2B1F19
+#3A2A20
+#4E3A2C
+#6B5240
+NÚCLEO · ARCE (texto y tinta)
+#B99B7B
+#D9C4A8
+#EFE3D2
+#F7F0E6
+#B08D57 latón
+ACENTOS · UNO POR FILA DE MENÚ
+#1F7A6B turquesa · #D9604A coral · #D9A02B ámbar · #3D4E8C índigo · #6E7A33 oliva · #7A3E5C ciruela
+#5C6770 pizarra · #A6432F ladrillo · #4A6B4F musgo · #2C7E9E cian · #C7A97E arena · #B5646B rosa seco
+ESTADOS
+#2F7D4F
+#C9860F
+#B3352B
+#2C6E8F
+Contraste: #EFE3D2 sobre #3A2A20 ≈ 11:1. El latón sobre nogal ≈ 4,5:1, así que solo para filetes, iconos y texto grande.
+Regla de acentos: relleno al 15 % o barra lateral de 3 px. Nunca texto de color sobre color de acento.
+Regla de cromo: el armazón de la app se queda en nogal y arce. El color es del usuario, no de la interfaz. 

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>taraseo</id>
+    <version>1.0.0</version>
+    <title>Taraseo</title>
+    <authors>Taraseo</authors>
+    <owners>Taraseo</owners>
+    <copyright>2026 Taraseo</copyright>
+    <projectUrl>https://github.com/HaggiTlahuisca/taraseo</projectUrl>
+    <packageSourceUrl>https://github.com/HaggiTlahuisca/taraseo</packageSourceUrl>
+    <licenseUrl>https://github.com/HaggiTlahuisca/taraseo/blob/main/LICENSE</licenseUrl>
+    <tags>context-menu right-click file-explorer shell-extension windows</tags>
+    <summary>Administrador del menú contextual del Explorador de archivos de Windows.</summary>
+    <description>Taraseo es un extensor del menú contextual del Explorador de archivos de Windows que permite elegir los elementos integrados, crear comandos personalizados y modificar o quitar elementos del sistema o de terceros, con interfaz en español de forma predeterminada.</description>
+    <releaseNotes>Primera versión de Taraseo.</releaseNotes>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>

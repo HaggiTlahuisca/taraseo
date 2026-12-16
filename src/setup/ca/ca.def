@@ -1,0 +1,10 @@
+;LIBRARY "ca"
+
+EXPORTS
+	Install
+	Uninstall
+	Update
+	RestoreConfig
+	;ShellExecute
+	ValidatePath
+

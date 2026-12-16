@@ -1,0 +1,29 @@
+# Manifiesto singleton de WinGet para Taraseo 1.0.0.
+PackageIdentifier: Taraseo.Taraseo
+PackageVersion: 1.0.0
+PackageLocale: es-MX
+Publisher: Proyecto Taraseo
+PublisherUrl: https://github.com/HaggiTlahuisca/taraseo
+PackageName: Taraseo
+PackageUrl: https://github.com/HaggiTlahuisca/taraseo
+License: AGPL-3.0-only
+LicenseUrl: https://github.com/HaggiTlahuisca/taraseo/blob/main/LICENSE
+ShortDescription: Administrador del menú contextual del Explorador de archivos de Windows.
+Description: Taraseo es un extensor del menú contextual del Explorador de archivos de Windows que permite elegir los elementos integrados, crear comandos personalizados y modificar o quitar elementos del sistema o de terceros, con interfaz en español de forma predeterminada.
+Moniker: taraseo
+Tags:
+  - context-menu
+  - file-explorer
+  - shell-extension
+  - windows
+MinimumOSVersion: 10.0.0.0
+InstallerType: wix
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/HaggiTlahuisca/taraseo/releases/download/v1.0.0/Taraseo-1.0.0-x64.msi
+    InstallerSha256: EE7DBC31C2FF473F9EF23551AB1EDCEC00F4CE2A45B03937EA60200C06B96545
+    InstallerSwitches:
+      Silent: /qn /norestart
+      SilentWithProgress: /passive /norestart
+ManifestType: singleton
+ManifestVersion: 1.4.0
