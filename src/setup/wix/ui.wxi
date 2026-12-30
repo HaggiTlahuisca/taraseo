@@ -1,0 +1,703 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Haggi Tlahuisca -->
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Additional terms apply under Section 7; see ADDITIONAL_TERMS.md. -->
+
+<!--
+	Asistente de instalación en español escrito desde cero para Taraseo.
+	Solo utiliza tablas estándar de Windows Installer (msiexec.exe) e íconos
+	propios de Taraseo, sin componentes ni recursos de WixUI.
+-->
+<Include xmlns='http://wixtoolset.org/schemas/v4/wxs'>
+	<UI>
+		<!-- Tipografías del asistente -->
+		<TextStyle Id='Taraseo_Font_Normal' FaceName='Segoe UI' Size='9' />
+		<TextStyle Id='Taraseo_Font_Title' FaceName='Segoe UI' Size='10' Bold='yes' />
+		<TextStyle Id='Taraseo_Font_Heading' FaceName='Segoe UI' Size='13' Bold='yes' />
+
+		<!-- Opciones del Administrador de reinicio (MsiRMFilesInUse) -->
+		<RadioButtonGroup Property='TARASEO_RM_OPTION'>
+			<RadioButton Value='UseRM' X='0' Y='0' Width='310' Height='16' Text='&amp;Cerrar las aplicaciones abiertas e intentar reiniciarlas al terminar.' />
+			<RadioButton Value='DontUseRM' X='0' Y='20' Width='310' Height='16' Text='&amp;No cerrar las aplicaciones (requerirá reiniciar el equipo).' />
+		</RadioButtonGroup>
+
+		<!-- Mensajes de progreso de las acciones estándar de Windows Installer -->
+		<ProgressText Action='InstallValidate' Message='Validando la instalación...' />
+		<ProgressText Action='CostInitialize' Message='Calculando espacio requerido en disco...' />
+		<ProgressText Action='FileCost' Message='Calculando tamaño de los archivos...' />
+		<ProgressText Action='CostFinalize' Message='Verificando carpetas y espacio disponible...' />
+		<ProgressText Action='LaunchConditions' Message='Comprobando requisitos del sistema...' />
+		<ProgressText Action='AppSearch' Message='Buscando instalaciones previas...' Template='Propiedad: [1]' />
+		<ProgressText Action='FindRelatedProducts' Message='Detectando versiones anteriores...' Template='Producto: [1]' />
+		<ProgressText Action='MigrateFeatureStates' Message='Conservando estado de características previas...' Template='Aplicación: [1]' />
+		<ProgressText Action='AllocateRegistrySpace' Message='Reservando espacio en el registro...' Template='Disponible: [1]' />
+		<ProgressText Action='ProcessComponents' Message='Actualizando registro de componentes...' />
+		<ProgressText Action='CreateFolders' Message='Creando carpetas de destino...' Template='Carpeta: [1]' />
+		<ProgressText Action='InstallFiles' Message='Copiando archivos de Taraseo...' Template='Archivo: [1]' />
+		<ProgressText Action='DuplicateFiles' Message='Creando copias de archivos...' Template='Archivo: [1]' />
+		<ProgressText Action='MoveFiles' Message='Moviendo archivos...' Template='Archivo: [1]' />
+		<ProgressText Action='PatchFiles' Message='Aplicando actualizaciones a archivos...' Template='Archivo: [1]' />
+		<ProgressText Action='CreateShortcuts' Message='Creando accesos directos...' Template='Acceso directo: [1]' />
+		<ProgressText Action='WriteRegistryValues' Message='Guardando entradas en el registro de Windows...' Template='Clave: [1], Valor: [2]' />
+		<ProgressText Action='WriteIniValues' Message='Actualizando archivos de configuración...' Template='Archivo: [1]' />
+		<ProgressText Action='WriteEnvironmentStrings' Message='Actualizando variables de entorno...' Template='Variable: [1]' />
+		<ProgressText Action='RegisterClassInfo' Message='Registrando servidores de clase COM...' Template='Clase: [1]' />
+		<ProgressText Action='RegisterExtensionInfo' Message='Registrando extensiones...' Template='Extensión: [1]' />
+		<ProgressText Action='RegisterMIMEInfo' Message='Registrando tipos MIME...' Template='Tipo: [1]' />
+		<ProgressText Action='RegisterProgIdInfo' Message='Registrando identificadores de programa...' Template='ProgId: [1]' />
+		<ProgressText Action='RegisterTypeLibraries' Message='Registrando bibliotecas de tipos...' Template='Biblioteca: [1]' />
+		<ProgressText Action='RegisterFonts' Message='Registrando fuentes...' Template='Fuente: [1]' />
+		<ProgressText Action='RegisterProduct' Message='Registrando el producto en Windows...' Template='[1]' />
+		<ProgressText Action='RegisterUser' Message='Registrando información de usuario...' Template='[1]' />
+		<ProgressText Action='PublishComponents' Message='Publicando componentes...' Template='Componente: [1]' />
+		<ProgressText Action='PublishFeatures' Message='Publicando características...' Template='Característica: [1]' />
+		<ProgressText Action='PublishProduct' Message='Publicando información de Taraseo...' />
+		<ProgressText Action='InstallServices' Message='Instalando servicios...' Template='Servicio: [2]' />
+		<ProgressText Action='StartServices' Message='Iniciando servicios...' Template='Servicio: [1]' />
+		<ProgressText Action='StopServices' Message='Deteniendo servicios...' Template='Servicio: [1]' />
+		<ProgressText Action='DeleteServices' Message='Eliminando servicios...' Template='Servicio: [1]' />
+		<ProgressText Action='SelfRegModules' Message='Registrando módulos...' Template='Archivo: [1]' />
+		<ProgressText Action='SelfUnregModules' Message='Anulando registro de módulos...' Template='Archivo: [1]' />
+		<ProgressText Action='RemoveExistingProducts' Message='Retirando versiones anteriores...' Template='Aplicación: [1]' />
+		<ProgressText Action='RemoveFiles' Message='Eliminando archivos...' Template='Archivo: [1]' />
+		<ProgressText Action='RemoveDuplicateFiles' Message='Eliminando archivos duplicados...' Template='Archivo: [1]' />
+		<ProgressText Action='RemoveFolders' Message='Eliminando carpetas...' Template='Carpeta: [1]' />
+		<ProgressText Action='RemoveShortcuts' Message='Eliminando accesos directos...' Template='Acceso directo: [1]' />
+		<ProgressText Action='RemoveRegistryValues' Message='Eliminando entradas del registro...' Template='Clave: [1], Valor: [2]' />
+		<ProgressText Action='RemoveIniValues' Message='Limpiando archivos de configuración...' Template='Archivo: [1]' />
+		<ProgressText Action='RemoveEnvironmentStrings' Message='Restaurando variables de entorno...' Template='Variable: [1]' />
+		<ProgressText Action='UnregisterClassInfo' Message='Anulando registro de clases COM...' Template='Clase: [1]' />
+		<ProgressText Action='UnregisterExtensionInfo' Message='Anulando registro de extensiones...' Template='Extensión: [1]' />
+		<ProgressText Action='UnregisterMIMEInfo' Message='Anulando registro de tipos MIME...' Template='Tipo: [1]' />
+		<ProgressText Action='UnregisterProgIdInfo' Message='Anulando registro de identificadores...' Template='ProgId: [1]' />
+		<ProgressText Action='UnregisterTypeLibraries' Message='Anulando registro de bibliotecas de tipos...' Template='Biblioteca: [1]' />
+		<ProgressText Action='UnregisterFonts' Message='Anulando registro de fuentes...' Template='Fuente: [1]' />
+		<ProgressText Action='UnpublishComponents' Message='Retirando publicación de componentes...' Template='Componente: [1]' />
+		<ProgressText Action='UnpublishFeatures' Message='Retirando publicación de características...' Template='Característica: [1]' />
+		<ProgressText Action='UnpublishProduct' Message='Retirando registro del producto...' />
+		<ProgressText Action='GenerateScript' Message='Preparando operaciones de instalación...' Template='[1]' />
+		<ProgressText Action='Rollback' Message='Revirtiendo cambios anteriores...' Template='[1]' />
+		<ProgressText Action='RollbackCleanup' Message='Limpiando archivos temporales...' Template='Archivo: [1]' />
+		<ProgressText Action='UnmoveFiles' Message='Restaurando archivos movidos...' Template='Archivo: [1]' />
+		<ProgressText Action='Advertise' Message='Preparando publicación de la aplicación...' />
+
+		<!-- Pantalla inicial mientras se preparan los cálculos de Windows Installer -->
+		<Dialog Id='TaraseoPrepareDlg' X='50' Y='50' Width='370' Height='270' Modeless='yes' Title='Instalador de [ProductName]'>
+			<Control Id='Artwork' Type='Bitmap' X='0' Y='0' Width='370' Height='234' Text='Taraseo_Dialog' Disabled='yes' TabSkip='yes' />
+			<Control Id='Heading' Type='Text' X='135' Y='22' Width='220' Height='42' Text='{\Taraseo_Font_Heading}Preparando la instalación de [ProductName]' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='Subtext' Type='Text' X='135' Y='74' Width='220' Height='30' Text='Espera un momento mientras el asistente prepara la configuración...' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='ActionText' Type='Text' X='135' Y='112' Width='220' Height='18' Transparent='yes' NoPrefix='yes' TabSkip='yes'>
+				<Subscribe Event='ActionText' Attribute='Text' />
+			</Control>
+			<Control Id='ActionData' Type='Text' X='135' Y='132' Width='220' Height='28' Transparent='yes' NoPrefix='yes' TabSkip='yes'>
+				<Subscribe Event='ActionData' Attribute='Text' />
+			</Control>
+			<Control Id='Divider' Type='Line' X='0' Y='234' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='BackBtn' Type='PushButton' X='170' Y='243' Width='60' Height='17' Text='&amp;Atrás' Disabled='yes' TabSkip='yes' />
+			<Control Id='NextBtn' Type='PushButton' X='234' Y='243' Width='60' Height='17' Text='&amp;Siguiente' Disabled='yes' TabSkip='yes' />
+			<Control Id='CancelBtn' Type='PushButton' X='302' Y='243' Width='58' Height='17' Text='Cancelar' Default='yes' Cancel='yes' TabSkip='no'>
+				<Publish Event='SpawnDialog' Value='TaraseoConfirmCancelDlg' />
+			</Control>
+		</Dialog>
+
+		<!-- Bienvenida -->
+		<Dialog Id='TaraseoWelcomeDlg' X='50' Y='50' Width='370' Height='270' Title='Instalador de [ProductName]'>
+			<Control Id='Artwork' Type='Bitmap' X='0' Y='0' Width='370' Height='234' Text='Taraseo_Dialog' Disabled='yes' TabSkip='yes' />
+			<Control Id='Heading' Type='Text' X='135' Y='22' Width='220' Height='44' Text='{\Taraseo_Font_Heading}Bienvenido al instalador de [ProductName]' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='IntroInstall' Type='Text' X='135' Y='76' Width='220' Height='80' Text='Este asistente instalará [ProductName] [ProductVersion] en tu equipo y configurará el menú contextual de Windows.&#10;&#10;Haz clic en Siguiente para elegir la carpeta de instalación o en Cancelar para salir.' Transparent='yes' NoPrefix='yes' ShowCondition='NOT Installed AND NOT UPGRADEFOUND' HideCondition='(Installed AND PATCH) OR UPGRADEFOUND' TabSkip='yes' />
+			<Control Id='IntroPatch' Type='Text' X='135' Y='76' Width='220' Height='80' Text='Se detectó una instalación existente de [ProductName]. Este asistente actualizará [ProductName] en tu equipo a la versión [ProductVersion].&#10;&#10;Haz clic en Siguiente para continuar o en Cancelar para salir.' Transparent='yes' NoPrefix='yes' ShowCondition='(Installed AND PATCH) OR UPGRADEFOUND' HideCondition='NOT Installed AND NOT UPGRADEFOUND' TabSkip='yes' />
+			<Control Id='Divider' Type='Line' X='0' Y='234' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='BackBtn' Type='PushButton' X='170' Y='243' Width='60' Height='17' Text='&amp;Atrás' Disabled='yes' TabSkip='yes' />
+			<Control Id='NextBtn' Type='PushButton' X='234' Y='243' Width='60' Height='17' Text='&amp;Siguiente' Default='yes' TabSkip='no'>
+				<Publish Condition='(Installed AND PATCH) OR UPGRADEFOUND' Property='TARASEO_MODE' Value='Update' />
+				<Publish Condition='NOT Installed AND NOT UPGRADEFOUND' Event='NewDialog' Value='TaraseoDirDlg' />
+				<Publish Condition='(Installed AND PATCH) OR UPGRADEFOUND' Event='NewDialog' Value='TaraseoReadyDlg' />
+			</Control>
+			<Control Id='CancelBtn' Type='PushButton' X='302' Y='243' Width='58' Height='17' Text='Cancelar' Cancel='yes' TabSkip='no'>
+				<Publish Event='SpawnDialog' Value='TaraseoConfirmCancelDlg' />
+			</Control>
+		</Dialog>
+
+		<!-- Selección de carpeta de instalación -->
+		<Dialog Id='TaraseoDirDlg' X='50' Y='50' Width='370' Height='270' Title='Instalador de [ProductName]'>
+			<Control Id='TopBanner' Type='Bitmap' X='0' Y='0' Width='370' Height='44' Text='Taraseo_Banner' Disabled='yes' TabSkip='yes' />
+			<Control Id='HeaderTitle' Type='Text' X='16' Y='7' Width='270' Height='14' Text='{\Taraseo_Font_Title}Carpeta de instalación' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='HeaderDesc' Type='Text' X='22' Y='23' Width='280' Height='16' Text='Elige dónde se instalará [ProductName] en tu equipo.' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='TopLine' Type='Line' X='0' Y='44' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='FolderPrompt' Type='Text' X='22' Y='64' Width='326' Height='24' Text='Instalar [ProductName] en la siguiente carpeta:' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='FolderInput' Type='PathEdit' X='22' Y='92' Width='326' Height='18' Indirect='yes' Property='TARASEO_INSTALLDIR' TabSkip='no' />
+			<Control Id='BrowseBtn' Type='PushButton' X='22' Y='116' Width='74' Height='18' Text='&amp;Examinar...' TabSkip='no'>
+				<Publish Property='_BrowseProperty' Value='[TARASEO_INSTALLDIR]' />
+				<Publish Event='SpawnDialog' Value='TaraseoBrowseDlg' />
+			</Control>
+			<Control Id='FolderHint' Type='Text' X='22' Y='150' Width='326' Height='40' Text='Puedes dejar la ruta predeterminada o pulsar Examinar para elegir otra carpeta en un disco local.' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='Divider' Type='Line' X='0' Y='234' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='BackBtn' Type='PushButton' X='170' Y='243' Width='60' Height='17' Text='&amp;Atrás' TabSkip='no'>
+				<Publish Event='NewDialog' Value='TaraseoWelcomeDlg' />
+			</Control>
+			<Control Id='NextBtn' Type='PushButton' X='234' Y='243' Width='60' Height='17' Text='&amp;Siguiente' Default='yes' TabSkip='no'>
+				<Publish Event='SetTargetPath' Value='[TARASEO_INSTALLDIR]' />
+				<Publish Event='NewDialog' Value='TaraseoReadyDlg' />
+			</Control>
+			<Control Id='CancelBtn' Type='PushButton' X='302' Y='243' Width='58' Height='17' Text='Cancelar' Cancel='yes' TabSkip='no'>
+				<Publish Event='SpawnDialog' Value='TaraseoConfirmCancelDlg' />
+			</Control>
+		</Dialog>
+
+		<!-- Explorador de carpetas -->
+		<Dialog Id='TaraseoBrowseDlg' X='50' Y='50' Width='370' Height='270' Title='Seleccionar carpeta — [ProductName]'>
+			<Control Id='TopBanner' Type='Bitmap' X='0' Y='0' Width='370' Height='44' Text='Taraseo_Banner' Disabled='yes' TabSkip='yes' />
+			<Control Id='HeaderTitle' Type='Text' X='16' Y='7' Width='270' Height='14' Text='{\Taraseo_Font_Title}Cambiar carpeta de destino' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='HeaderDesc' Type='Text' X='22' Y='23' Width='280' Height='16' Text='Navega hasta la carpeta donde deseas instalar [ProductName].' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='TopLine' Type='Line' X='0' Y='44' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='LookInLabel' Type='Text' X='22' Y='58' Width='54' Height='12' Text='&amp;Buscar en:' TabSkip='yes' />
+			<Control Id='DirCombo' Type='DirectoryCombo' X='78' Y='55' Width='214' Height='80' Indirect='yes' Fixed='yes' Remote='yes' Property='_BrowseProperty' TabSkip='no'>
+				<Subscribe Event='IgnoreChange' Attribute='IgnoreChange' />
+			</Control>
+			<Control Id='UpBtn' Type='PushButton' X='298' Y='55' Width='20' Height='20' Text='Taraseo_Ico_Up' Icon='yes' FixedSize='yes' IconSize='16' ToolTip='Subir un nivel' TabSkip='no'>
+				<Publish Event='DirectoryListUp' Value='0' />
+			</Control>
+			<Control Id='NewFolderBtn' Type='PushButton' X='324' Y='55' Width='20' Height='20' Text='Taraseo_Ico_New' Icon='yes' FixedSize='yes' IconSize='16' ToolTip='Crear carpeta nueva' TabSkip='no'>
+				<Publish Event='DirectoryListNew' Value='0' />
+			</Control>
+			<Control Id='DirList' Type='DirectoryList' X='22' Y='82' Width='322' Height='100' Indirect='yes' Sunken='yes' Property='_BrowseProperty' TabSkip='no' />
+			<Control Id='PathLabel' Type='Text' X='22' Y='188' Width='322' Height='12' Text='&amp;Ruta de la carpeta:' TabSkip='yes' />
+			<Control Id='PathEdit' Type='PathEdit' X='22' Y='202' Width='322' Height='18' Indirect='yes' Property='_BrowseProperty' TabSkip='no' />
+			<Control Id='Divider' Type='Line' X='0' Y='234' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='OkBtn' Type='PushButton' X='234' Y='243' Width='60' Height='17' Text='&amp;Aceptar' Default='yes' TabSkip='no'>
+				<Publish Event='SetTargetPath' Value='[_BrowseProperty]' />
+				<Publish Event='EndDialog' Value='Return' />
+			</Control>
+			<Control Id='CancelBtn' Type='PushButton' X='302' Y='243' Width='58' Height='17' Text='Cancelar' Cancel='yes' TabSkip='no'>
+				<Publish Event='Reset' Value='0' />
+				<Publish Event='EndDialog' Value='Return' />
+			</Control>
+		</Dialog>
+
+		<!-- Mantenimiento (cuando Taraseo ya está instalado) -->
+		<Dialog Id='TaraseoMaintenanceDlg' X='50' Y='50' Width='370' Height='270' Title='Mantenimiento de [ProductName]'>
+			<Control Id='TopBanner' Type='Bitmap' X='0' Y='0' Width='370' Height='44' Text='Taraseo_Banner' Disabled='yes' TabSkip='yes' />
+			<Control Id='HeaderTitle' Type='Text' X='16' Y='7' Width='280' Height='14' Text='{\Taraseo_Font_Title}Administrar instalación de [ProductName]' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='HeaderDesc' Type='Text' X='22' Y='23' Width='290' Height='16' Text='[ProductName] ya está instalado en este equipo.' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='TopLine' Type='Line' X='0' Y='44' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='RemoveBtn' Type='PushButton' X='32' Y='74' Width='92' Height='20' Text='&amp;Desinstalar' Default='yes' DisableCondition='ARPNOREMOVE' TabSkip='no'>
+				<Publish Property='TARASEO_MODE' Value='Remove' />
+				<Publish Event='NewDialog' Value='TaraseoReadyDlg' />
+			</Control>
+			<Control Id='RemoveDesc' Type='Text' X='136' Y='76' Width='210' Height='34' Text='Desinstala [ProductName] del equipo y restaura el menú contextual predeterminado de Windows.' NoPrefix='yes' HideCondition='ARPNOREMOVE' TabSkip='yes' />
+			<Control Id='RemoveDisabledDesc' Type='Text' X='136' Y='76' Width='210' Height='34' Text='La desinstalación de [ProductName] está deshabilitada en este equipo.' Hidden='yes' NoPrefix='yes' ShowCondition='ARPNOREMOVE' TabSkip='yes' />
+			<Control Id='RepairBtn' Type='PushButton' X='32' Y='130' Width='92' Height='20' Text='&amp;Reparar' DisableCondition='ARPNOREPAIR' TabSkip='no'>
+				<Publish Property='TARASEO_MODE' Value='Repair' />
+				<Publish Event='NewDialog' Value='TaraseoReadyDlg' />
+			</Control>
+			<Control Id='RepairDesc' Type='Text' X='136' Y='132' Width='210' Height='36' Text='Vuelve a copiar los archivos y entradas del registro de [ProductName] en caso de error.' NoPrefix='yes' HideCondition='ARPNOREPAIR' TabSkip='yes' />
+			<Control Id='RepairDisabledDesc' Type='Text' X='136' Y='132' Width='210' Height='36' Text='Para actualizar o reparar, ejecuta el instalador de una versión nueva o vuelve a instalar tras desinstalar.' Hidden='yes' NoPrefix='yes' ShowCondition='ARPNOREPAIR' TabSkip='yes' />
+			<Control Id='Divider' Type='Line' X='0' Y='234' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='CancelBtn' Type='PushButton' X='302' Y='243' Width='58' Height='17' Text='Cancelar' Cancel='yes' TabSkip='no'>
+				<Publish Event='SpawnDialog' Value='TaraseoConfirmCancelDlg' />
+			</Control>
+		</Dialog>
+
+		<!-- Confirmación previa a instalar / actualizar / reparar / desinstalar -->
+		<Dialog Id='TaraseoReadyDlg' X='50' Y='50' Width='370' Height='270' TrackDiskSpace='yes' Title='Instalador de [ProductName]'>
+			<Control Id='TopBanner' Type='Bitmap' X='0' Y='0' Width='370' Height='44' Text='Taraseo_Banner' Disabled='yes' TabSkip='yes' />
+			<Control Id='TopLine' Type='Line' X='0' Y='44' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='TitleInstall' Type='Text' X='16' Y='14' Width='300' Height='16' Text='{\Taraseo_Font_Title}Listo para instalar [ProductName]' Hidden='yes' Transparent='yes' NoPrefix='yes' ShowCondition='NOT Installed AND NOT UPGRADEFOUND' TabSkip='yes' />
+			<Control Id='TextInstall' Type='Text' X='24' Y='70' Width='322' Height='70' Text='Haz clic en Instalar para iniciar la instalación de [ProductName] [ProductVersion].&#10;&#10;Puedes pulsar Atrás para cambiar la carpeta de destino o Cancelar para salir del asistente.' Hidden='yes' NoPrefix='yes' ShowCondition='NOT Installed AND NOT UPGRADEFOUND' TabSkip='yes' />
+			<Control Id='TitleRepair' Type='Text' X='16' Y='14' Width='300' Height='16' Text='{\Taraseo_Font_Title}Listo para reparar [ProductName]' Hidden='yes' Transparent='yes' NoPrefix='yes' ShowCondition='TARASEO_MODE = &quot;Repair&quot;' TabSkip='yes' />
+			<Control Id='TextRepair' Type='Text' X='24' Y='70' Width='322' Height='70' Text='Haz clic en Reparar para verificar y restaurar los archivos de [ProductName].' Hidden='yes' NoPrefix='yes' ShowCondition='TARASEO_MODE = &quot;Repair&quot;' TabSkip='yes' />
+			<Control Id='TitleRemove' Type='Text' X='16' Y='14' Width='300' Height='16' Text='{\Taraseo_Font_Title}Listo para desinstalar [ProductName]' Hidden='yes' Transparent='yes' NoPrefix='yes' ShowCondition='TARASEO_MODE = &quot;Remove&quot;' TabSkip='yes' />
+			<Control Id='TextRemove' Type='Text' X='24' Y='70' Width='322' Height='56' Text='Haz clic en Desinstalar para retirar [ProductName] de tu equipo.&#10;&#10;Haz clic en Atrás para volver o en Cancelar para salir sin hacer cambios.' Hidden='yes' NoPrefix='yes' ShowCondition='TARASEO_MODE = &quot;Remove&quot;' TabSkip='yes' />
+			<Control Id='PurgeAllCheck' Type='CheckBox' X='24' Y='138' Width='322' Height='34' Text='Eliminar todo rastro de [ProductName] (configuración personal, respaldos, archivos temporales y claves del registro).' Hidden='yes' ShowCondition='TARASEO_MODE = &quot;Remove&quot;' Property='TARASEO_PURGE_ALL' CheckBoxValue='1' TabSkip='no' />
+			<Control Id='TitleUpdate' Type='Text' X='16' Y='14' Width='300' Height='16' Text='{\Taraseo_Font_Title}Listo para actualizar [ProductName]' Hidden='yes' Transparent='yes' NoPrefix='yes' ShowCondition='TARASEO_MODE = &quot;Update&quot;' TabSkip='yes' />
+			<Control Id='TextUpdate' Type='Text' X='24' Y='70' Width='322' Height='70' Text='Haz clic en Actualizar para aplicar los cambios en [ProductName].' Hidden='yes' NoPrefix='yes' ShowCondition='TARASEO_MODE = &quot;Update&quot;' TabSkip='yes' />
+			<Control Id='Divider' Type='Line' X='0' Y='234' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='BackBtn' Type='PushButton' X='152' Y='243' Width='60' Height='17' Text='&amp;Atrás' DefaultCondition='TARASEO_MODE = &quot;Remove&quot;' TabSkip='no'>
+				<Publish Condition='NOT Installed AND NOT UPGRADEFOUND' Event='NewDialog' Value='TaraseoDirDlg' />
+				<Publish Condition='Installed AND NOT PATCH' Event='NewDialog' Value='TaraseoMaintenanceDlg' />
+				<Publish Condition='(Installed AND PATCH) OR UPGRADEFOUND' Event='NewDialog' Value='TaraseoWelcomeDlg' />
+			</Control>
+			<Control Id='InstallBtn' Type='PushButton' X='216' Y='243' Width='78' Height='17' Text='&amp;Instalar' Disabled='yes' Hidden='yes' ElevationShield='yes' ShowCondition='NOT Installed AND NOT UPGRADEFOUND AND ALLUSERS' EnableCondition='NOT Installed AND NOT UPGRADEFOUND' DefaultCondition='NOT Installed AND NOT UPGRADEFOUND' TabSkip='no'>
+				<Publish Condition='OutOfDiskSpace &lt;&gt; 1' Event='EndDialog' Value='Return' />
+				<Publish Condition='OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 0 AND (PROMPTROLLBACKCOST=&quot;P&quot; OR NOT PROMPTROLLBACKCOST)' Event='SpawnDialog' Value='TaraseoDiskNoRollbackDlg' />
+				<Publish Condition='OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 0 AND PROMPTROLLBACKCOST=&quot;D&quot;' Event='EnableRollback' Value='False' />
+				<Publish Condition='OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 0 AND PROMPTROLLBACKCOST=&quot;D&quot;' Event='EndDialog' Value='Return' />
+				<Publish Condition='(OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 1) OR (OutOfDiskSpace = 1 AND PROMPTROLLBACKCOST=&quot;F&quot;)' Event='SpawnDialog' Value='TaraseoDiskSpaceDlg' />
+			</Control>
+			<Control Id='InstallNoShieldBtn' Type='PushButton' X='216' Y='243' Width='78' Height='17' Text='&amp;Instalar' Disabled='yes' Hidden='yes' ShowCondition='NOT Installed AND NOT UPGRADEFOUND AND NOT ALLUSERS' EnableCondition='NOT Installed AND NOT UPGRADEFOUND' DefaultCondition='NOT Installed AND NOT UPGRADEFOUND' TabSkip='no'>
+				<Publish Condition='OutOfDiskSpace &lt;&gt; 1' Event='EndDialog' Value='Return' />
+				<Publish Condition='OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 0 AND (PROMPTROLLBACKCOST=&quot;P&quot; OR NOT PROMPTROLLBACKCOST)' Event='SpawnDialog' Value='TaraseoDiskNoRollbackDlg' />
+				<Publish Condition='OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 0 AND PROMPTROLLBACKCOST=&quot;D&quot;' Event='EnableRollback' Value='False' />
+				<Publish Condition='OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 0 AND PROMPTROLLBACKCOST=&quot;D&quot;' Event='EndDialog' Value='Return' />
+				<Publish Condition='(OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 1) OR (OutOfDiskSpace = 1 AND PROMPTROLLBACKCOST=&quot;F&quot;)' Event='SpawnDialog' Value='TaraseoDiskSpaceDlg' />
+			</Control>
+			<Control Id='RepairBtn' Type='PushButton' X='216' Y='243' Width='78' Height='17' Text='&amp;Reparar' Disabled='yes' Hidden='yes' ElevationShield='yes' ShowCondition='TARASEO_MODE = &quot;Repair&quot;' EnableCondition='TARASEO_MODE = &quot;Repair&quot;' DefaultCondition='TARASEO_MODE = &quot;Repair&quot;' TabSkip='no'>
+				<Publish Condition='OutOfDiskSpace &lt;&gt; 1' Event='ReinstallMode' Value='ecmus' />
+				<Publish Condition='OutOfDiskSpace &lt;&gt; 1' Event='Reinstall' Value='All' />
+				<Publish Condition='OutOfDiskSpace &lt;&gt; 1' Event='EndDialog' Value='Return' />
+				<Publish Condition='OutOfDiskSpace = 1' Event='SpawnDialog' Value='TaraseoDiskSpaceDlg' />
+			</Control>
+			<Control Id='RemoveBtn' Type='PushButton' X='216' Y='243' Width='78' Height='17' Text='&amp;Desinstalar' Disabled='yes' Hidden='yes' ElevationShield='yes' ShowCondition='TARASEO_MODE = &quot;Remove&quot; AND ALLUSERS' EnableCondition='TARASEO_MODE = &quot;Remove&quot;' TabSkip='no'>
+				<Publish Event='Remove' Value='All' />
+				<Publish Event='EndDialog' Value='Return' />
+			</Control>
+			<Control Id='RemoveNoShieldBtn' Type='PushButton' X='216' Y='243' Width='78' Height='17' Text='&amp;Desinstalar' Disabled='yes' Hidden='yes' ShowCondition='TARASEO_MODE = &quot;Remove&quot; AND NOT ALLUSERS' EnableCondition='TARASEO_MODE = &quot;Remove&quot;' TabSkip='no'>
+				<Publish Event='Remove' Value='All' />
+				<Publish Event='EndDialog' Value='Return' />
+			</Control>
+			<Control Id='UpdateBtn' Type='PushButton' X='216' Y='243' Width='78' Height='17' Text='&amp;Actualizar' Disabled='yes' Hidden='yes' ElevationShield='yes' ShowCondition='TARASEO_MODE = &quot;Update&quot;' EnableCondition='TARASEO_MODE = &quot;Update&quot;' DefaultCondition='TARASEO_MODE = &quot;Update&quot;' TabSkip='no'>
+				<Publish Condition='OutOfDiskSpace &lt;&gt; 1' Event='EndDialog' Value='Return' />
+				<Publish Condition='OutOfDiskSpace = 1' Event='SpawnDialog' Value='TaraseoDiskSpaceDlg' />
+			</Control>
+			<Control Id='CancelBtn' Type='PushButton' X='302' Y='243' Width='58' Height='17' Text='Cancelar' Cancel='yes' TabSkip='no'>
+				<Publish Event='SpawnDialog' Value='TaraseoConfirmCancelDlg' />
+			</Control>
+		</Dialog>
+
+		<!-- Progreso de instalación / desinstalación -->
+		<Dialog Id='TaraseoProgressDlg' X='50' Y='50' Width='370' Height='270' Modeless='yes' Title='Instalador de [ProductName]'>
+			<Control Id='TopBanner' Type='Bitmap' X='0' Y='0' Width='370' Height='44' Text='Taraseo_Banner' Disabled='yes' TabSkip='yes' />
+			<Control Id='TopLine' Type='Line' X='0' Y='44' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='TitleInstalling' Type='Text' X='16' Y='14' Width='320' Height='16' Text='{\Taraseo_Font_Title}Instalando [ProductName]' Hidden='yes' Transparent='yes' NoPrefix='yes' ShowCondition='(NOT Installed AND NOT UPGRADEFOUND) OR (Installed AND (RESUME OR Preselected) AND NOT PATCH)' TabSkip='yes' />
+			<Control Id='TextInstalling' Type='Text' X='22' Y='64' Width='326' Height='30' Text='Espera mientras se copian los archivos y se registra [ProductName] en Windows...' Hidden='yes' NoPrefix='yes' ShowCondition='(NOT Installed AND NOT UPGRADEFOUND) OR (Installed AND (RESUME OR Preselected) AND NOT PATCH)' TabSkip='yes' />
+			<Control Id='TitleRepairing' Type='Text' X='16' Y='14' Width='320' Height='16' Text='{\Taraseo_Font_Title}Reparando [ProductName]' Hidden='yes' Transparent='yes' NoPrefix='yes' ShowCondition='TARASEO_MODE = &quot;Repair&quot;' TabSkip='yes' />
+			<Control Id='TextRepairing' Type='Text' X='22' Y='64' Width='326' Height='30' Text='Espera mientras se repara la instalación de [ProductName]...' Hidden='yes' NoPrefix='yes' ShowCondition='TARASEO_MODE = &quot;Repair&quot;' TabSkip='yes' />
+			<Control Id='TitleRemoving' Type='Text' X='16' Y='14' Width='320' Height='16' Text='{\Taraseo_Font_Title}Desinstalando [ProductName]' Hidden='yes' Transparent='yes' NoPrefix='yes' ShowCondition='TARASEO_MODE = &quot;Remove&quot;' TabSkip='yes' />
+			<Control Id='TextRemoving' Type='Text' X='22' Y='64' Width='326' Height='30' Text='Espera mientras se retira [ProductName] de tu equipo...' Hidden='yes' NoPrefix='yes' ShowCondition='TARASEO_MODE = &quot;Remove&quot;' TabSkip='yes' />
+			<Control Id='TitleUpdating' Type='Text' X='16' Y='14' Width='320' Height='16' Text='{\Taraseo_Font_Title}Actualizando [ProductName]' Hidden='yes' Transparent='yes' NoPrefix='yes' ShowCondition='TARASEO_MODE = &quot;Update&quot;' TabSkip='yes' />
+			<Control Id='TextUpdating' Type='Text' X='22' Y='64' Width='326' Height='30' Text='Espera mientras se actualiza [ProductName]...' Hidden='yes' NoPrefix='yes' ShowCondition='TARASEO_MODE = &quot;Update&quot;' TabSkip='yes' />
+			<Control Id='StatusLabel' Type='Text' X='22' Y='102' Width='48' Height='12' Text='Estado:' TabSkip='yes' />
+			<Control Id='ActionText' Type='Text' X='72' Y='102' Width='276' Height='12' TabSkip='yes'>
+				<Subscribe Event='ActionText' Attribute='Text' />
+			</Control>
+			<Control Id='ProgressBar' Type='ProgressBar' X='22' Y='120' Width='326' Height='12' Text='Progreso' Disabled='yes' ProgressBlocks='yes' TabSkip='yes'>
+				<Subscribe Event='SetProgress' Attribute='Progress' />
+			</Control>
+			<Control Id='Divider' Type='Line' X='0' Y='234' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='BackBtn' Type='PushButton' X='170' Y='243' Width='60' Height='17' Text='&amp;Atrás' Disabled='yes' TabSkip='yes' />
+			<Control Id='NextBtn' Type='PushButton' X='234' Y='243' Width='60' Height='17' Text='&amp;Siguiente' Disabled='yes' TabSkip='yes' />
+			<Control Id='CancelBtn' Type='PushButton' X='302' Y='243' Width='58' Height='17' Text='Cancelar' Default='yes' Cancel='yes' TabSkip='no'>
+				<Publish Event='SpawnDialog' Value='TaraseoConfirmCancelDlg' />
+			</Control>
+		</Dialog>
+
+		<!-- Reanudación de una instalación pendiente -->
+		<Dialog Id='TaraseoResumeDlg' X='50' Y='50' Width='370' Height='270' Title='Instalador de [ProductName]'>
+			<Control Id='Artwork' Type='Bitmap' X='0' Y='0' Width='370' Height='234' Text='Taraseo_Dialog' Disabled='yes' TabSkip='yes' />
+			<Control Id='Heading' Type='Text' X='135' Y='22' Width='220' Height='44' Text='{\Taraseo_Font_Heading}Reanudando la instalación de [ProductName]' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='Body' Type='Text' X='135' Y='76' Width='220' Height='68' Text='El asistente completará la instalación pendiente de [ProductName] en tu equipo. Haz clic en Instalar para continuar o en Cancelar para salir.' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='Divider' Type='Line' X='0' Y='234' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='BackBtn' Type='PushButton' X='152' Y='243' Width='60' Height='17' Text='&amp;Atrás' Disabled='yes' TabSkip='yes' />
+			<Control Id='InstallBtn' Type='PushButton' X='216' Y='243' Width='78' Height='17' Text='&amp;Instalar' ElevationShield='yes' Default='yes' TabSkip='no'>
+				<Publish Condition='CostingComplete &lt;&gt; 1' Event='SpawnWaitDialog' Value='TaraseoWaitCostDlg' />
+				<Publish Condition='OutOfDiskSpace &lt;&gt; 1' Event='EndDialog' Value='Return' />
+				<Publish Condition='OutOfDiskSpace = 1' Event='SpawnDialog' Value='TaraseoDiskSpaceDlg' />
+			</Control>
+			<Control Id='CancelBtn' Type='PushButton' X='302' Y='243' Width='58' Height='17' Text='Cancelar' Cancel='yes' TabSkip='no'>
+				<Publish Event='SpawnDialog' Value='TaraseoConfirmCancelDlg' />
+			</Control>
+		</Dialog>
+
+		<!-- Finalización exitosa -->
+		<Dialog Id='TaraseoFinishDlg' X='50' Y='50' Width='370' Height='270' Title='Instalador de [ProductName]'>
+			<Control Id='Artwork' Type='Bitmap' X='0' Y='0' Width='370' Height='234' Text='Taraseo_Dialog' Disabled='yes' TabSkip='yes' />
+			<Control Id='Heading' Type='Text' X='135' Y='22' Width='220' Height='44' Text='{\Taraseo_Font_Heading}Operación completada' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='SummaryInstall' Type='Text' X='135' Y='74' Width='220' Height='56' Text='[ProductName] se ha instalado correctamente en tu equipo. Haz clic en Finalizar para cerrar el asistente.' Transparent='yes' NoPrefix='yes' ShowCondition='NOT Installed' HideCondition='Installed' TabSkip='yes' />
+			<Control Id='SummaryOther' Type='Text' X='135' Y='74' Width='220' Height='56' Text='El asistente de [ProductName] ha terminado correctamente. Haz clic en Finalizar para salir.' Transparent='yes' NoPrefix='yes' Hidden='yes' ShowCondition='Installed' TabSkip='yes' />
+			<Control Id='LaunchCheck' Type='CheckBox' X='135' Y='176' Width='220' Height='24' Text='[TARASEO_LAUNCH_APP_TEXT]' Hidden='yes' ShowCondition='TARASEO_LAUNCH_APP_TEXT AND NOT Installed' Property='TARASEO_LAUNCH_APP' CheckBoxValue='1' TabSkip='no' />
+			<Control Id='Divider' Type='Line' X='0' Y='234' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='BackBtn' Type='PushButton' X='170' Y='243' Width='60' Height='17' Text='&amp;Atrás' Disabled='yes' TabSkip='yes' />
+			<Control Id='FinishBtn' Type='PushButton' X='234' Y='243' Width='60' Height='17' Text='&amp;Finalizar' Default='yes' Cancel='yes' TabSkip='no'>
+<?ifdef AppExe ?>
+				<Publish Event='DoAction' Value='LaunchApp' Condition='TARASEO_LAUNCH_APP = 1 AND NOT Installed' />
+<?endif ?>
+				<Publish Event='EndDialog' Value='Return' />
+			</Control>
+			<Control Id='CancelBtn' Type='PushButton' X='302' Y='243' Width='58' Height='17' Text='Cancelar' Disabled='yes' TabSkip='yes' />
+		</Dialog>
+
+		<!-- Salida por cancelación del usuario -->
+		<Dialog Id='TaraseoCancelExitDlg' X='50' Y='50' Width='370' Height='270' Title='Instalador de [ProductName]'>
+			<Control Id='Artwork' Type='Bitmap' X='0' Y='0' Width='370' Height='234' Text='Taraseo_Dialog' Disabled='yes' TabSkip='yes' />
+			<Control Id='Heading' Type='Text' X='135' Y='22' Width='220' Height='44' Text='{\Taraseo_Font_Heading}Instalación cancelada' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='Body' Type='Text' X='135' Y='76' Width='220' Height='80' Text='La instalación de [ProductName] se interrumpió antes de terminar y tu equipo no ha sido modificado.&#10;&#10;Puedes volver a ejecutar este instalador cuando lo desees.' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='Divider' Type='Line' X='0' Y='234' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='FinishBtn' Type='PushButton' X='234' Y='243' Width='60' Height='17' Text='&amp;Cerrar' Default='yes' Cancel='yes' TabSkip='no'>
+				<Publish Event='EndDialog' Value='Exit' />
+			</Control>
+		</Dialog>
+
+		<!-- Salida por error -->
+		<Dialog Id='TaraseoErrorExitDlg' X='50' Y='50' Width='370' Height='270' Title='Instalador de [ProductName]'>
+			<Control Id='Artwork' Type='Bitmap' X='0' Y='0' Width='370' Height='234' Text='Taraseo_Dialog' Disabled='yes' TabSkip='yes' />
+			<Control Id='Heading' Type='Text' X='135' Y='22' Width='220' Height='44' Text='{\Taraseo_Font_Heading}No se pudo completar la instalación' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='Body' Type='Text' X='135' Y='76' Width='220' Height='84' Text='El instalador de [ProductName] finalizó antes de tiempo debido a un error. No se aplicaron cambios en el sistema.&#10;&#10;Haz clic en Cerrar para salir e inténtalo nuevamente más tarde.' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='Divider' Type='Line' X='0' Y='234' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='FinishBtn' Type='PushButton' X='234' Y='243' Width='60' Height='17' Text='&amp;Cerrar' Default='yes' Cancel='yes' TabSkip='no'>
+				<Publish Event='EndDialog' Value='Exit' />
+			</Control>
+		</Dialog>
+
+		<!-- Confirmación al cancelar -->
+		<Dialog Id='TaraseoConfirmCancelDlg' X='50' Y='50' Width='268' Height='88' Title='Cancelar instalación'>
+			<Control Id='InfoIcon' Type='Icon' X='16' Y='16' Width='24' Height='24' Text='Taraseo_Ico_Info' Disabled='yes' FixedSize='yes' IconSize='32' ToolTip='Información' TabSkip='yes' />
+			<Control Id='Question' Type='Text' X='50' Y='18' Width='202' Height='30' Text='¿Seguro que deseas cancelar la instalación de [ProductName]?' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='YesBtn' Type='PushButton' X='72' Y='58' Width='58' Height='17' Text='&amp;Sí' TabSkip='no'>
+				<Publish Event='EndDialog' Value='Exit' />
+			</Control>
+			<Control Id='NoBtn' Type='PushButton' X='138' Y='58' Width='58' Height='17' Text='&amp;No' Default='yes' Cancel='yes' TabSkip='no'>
+				<Publish Event='EndDialog' Value='Return' />
+			</Control>
+		</Dialog>
+
+		<!-- Carpeta inválida -->
+		<Dialog Id='TaraseoInvalidDirDlg' X='50' Y='50' Width='268' Height='88' Title='Carpeta no válida'>
+			<Control Id='WarnIcon' Type='Icon' X='16' Y='16' Width='24' Height='24' Text='Taraseo_Ico_Warn' Disabled='yes' FixedSize='yes' IconSize='32' ToolTip='Advertencia' TabSkip='yes' />
+			<Control Id='Msg' Type='Text' X='50' Y='18' Width='202' Height='30' Text='La carpeta de instalación debe encontrarse en una unidad de disco local válida.' TabSkip='yes' />
+			<Control Id='OkBtn' Type='PushButton' X='105' Y='58' Width='58' Height='17' Text='Aceptar' Default='yes' Cancel='yes' TabSkip='no'>
+				<Publish Event='EndDialog' Value='Return' />
+			</Control>
+		</Dialog>
+
+		<!-- Espera durante cálculo de espacio -->
+		<Dialog Id='TaraseoWaitCostDlg' X='50' Y='50' Width='268' Height='88' Title='Calculando espacio'>
+			<Control Id='WarnIcon' Type='Icon' X='16' Y='16' Width='24' Height='24' Text='Taraseo_Ico_Warn' Disabled='yes' FixedSize='yes' IconSize='32' ToolTip='Espera' TabSkip='yes' />
+			<Control Id='Msg' Type='Text' X='50' Y='18' Width='202' Height='30' Text='Espera un momento mientras se calcula el espacio necesario en disco...' TabSkip='yes' />
+			<Control Id='ReturnBtn' Type='PushButton' X='105' Y='58' Width='58' Height='17' Text='&amp;Volver' Default='yes' Cancel='yes' TabSkip='no'>
+				<Publish Event='EndDialog' Value='Exit' />
+			</Control>
+		</Dialog>
+
+		<!-- Espacio insuficiente en disco -->
+		<Dialog Id='TaraseoDiskSpaceDlg' X='50' Y='50' Width='370' Height='270' Title='Espacio insuficiente — [ProductName]'>
+			<Control Id='TopBanner' Type='Bitmap' X='0' Y='0' Width='370' Height='44' Text='Taraseo_Banner' Disabled='yes' TabSkip='yes' />
+			<Control Id='HeaderTitle' Type='Text' X='16' Y='7' Width='270' Height='14' Text='{\Taraseo_Font_Title}Espacio en disco insuficiente' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='HeaderDesc' Type='Text' X='22' Y='23' Width='290' Height='16' Text='La unidad seleccionada no cuenta con espacio libre suficiente.' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='TopLine' Type='Line' X='0' Y='44' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='Msg' Type='Text' X='22' Y='54' Width='326' Height='48' Text='Las unidades resaltadas no disponen del espacio necesario para instalar [ProductName]. Libera espacio en disco o selecciona otra unidad de destino.' TabSkip='yes' />
+			<Control Id='VolumeList' Type='VolumeCostList' X='22' Y='108' Width='326' Height='114' Text='{120}{70}{70}{70}{70}' Sunken='yes' Fixed='yes' Remote='yes' TabSkip='yes' />
+			<Control Id='Divider' Type='Line' X='0' Y='234' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='OkBtn' Type='PushButton' X='302' Y='243' Width='58' Height='17' Text='Aceptar' Default='yes' Cancel='yes' TabSkip='no'>
+				<Publish Event='EndDialog' Value='Return' />
+			</Control>
+		</Dialog>
+
+		<!-- Espacio insuficiente con opción de desactivar reversión -->
+		<Dialog Id='TaraseoDiskNoRollbackDlg' X='50' Y='50' Width='370' Height='270' Title='Espacio insuficiente — [ProductName]'>
+			<Control Id='TopBanner' Type='Bitmap' X='0' Y='0' Width='370' Height='44' Text='Taraseo_Banner' Disabled='yes' TabSkip='yes' />
+			<Control Id='HeaderTitle' Type='Text' X='16' Y='7' Width='270' Height='14' Text='{\Taraseo_Font_Title}Espacio en disco insuficiente' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='HeaderDesc' Type='Text' X='22' Y='23' Width='290' Height='16' Text='No hay espacio suficiente para guardar los archivos de reversión.' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='TopLine' Type='Line' X='0' Y='44' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='Msg' Type='Text' X='22' Y='52' Width='326' Height='74' Text='Las unidades resaltadas no tienen espacio suficiente para la instalación con reversión habilitada. Puedes liberar espacio, elegir otra unidad o continuar sin reversión (si algo falla no podrá deshacerse automáticamente). ¿Deseas continuar sin reversión?' TabSkip='yes' />
+			<Control Id='VolumeList' Type='VolumeCostList' X='22' Y='134' Width='326' Height='90' Text='{120}{70}{70}{70}{70}' Sunken='yes' Fixed='yes' Remote='yes' ShowRollbackCost='yes' TabSkip='yes' />
+			<Control Id='Divider' Type='Line' X='0' Y='234' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='YesBtn' Type='PushButton' X='234' Y='243' Width='60' Height='17' Text='&amp;Sí' TabSkip='no'>
+				<Publish Event='EnableRollback' Value='False' />
+				<Publish Event='EndDialog' Value='Return' />
+			</Control>
+			<Control Id='NoBtn' Type='PushButton' X='302' Y='243' Width='58' Height='17' Text='&amp;No' Default='yes' Cancel='yes' TabSkip='no'>
+				<Publish Event='EndDialog' Value='Return' />
+			</Control>
+		</Dialog>
+
+		<!-- Diálogo obligatorio de errores del motor Windows Installer -->
+		<Dialog Id='TaraseoErrorDlg' X='50' Y='50' Width='278' Height='108' ErrorDialog='yes' Title='Instalador de [ProductName]'>
+			<Control Id='ErrorIcon' Type='Icon' X='15' Y='15' Width='24' Height='24' Text='Taraseo_Ico_Warn' Disabled='yes' FixedSize='yes' IconSize='32' ToolTip='Aviso' TabSkip='yes' />
+			<Control Id='ErrorText' Type='Text' X='48' Y='15' Width='214' Height='60' Text='Mensaje del instalador' NoPrefix='yes' TabSkip='no' />
+			<Control Id='O' Type='PushButton' X='106' Y='82' Width='60' Height='17' Text='Aceptar' TabSkip='yes'>
+				<Publish Event='EndDialog' Value='ErrorOk' />
+			</Control>
+			<Control Id='C' Type='PushButton' X='106' Y='82' Width='60' Height='17' Text='Cancelar' TabSkip='yes'>
+				<Publish Event='EndDialog' Value='ErrorCancel' />
+			</Control>
+			<Control Id='A' Type='PushButton' X='106' Y='82' Width='60' Height='17' Text='&amp;Anular' TabSkip='yes'>
+				<Publish Event='EndDialog' Value='ErrorAbort' />
+			</Control>
+			<Control Id='R' Type='PushButton' X='106' Y='82' Width='60' Height='17' Text='&amp;Reintentar' TabSkip='yes'>
+				<Publish Event='EndDialog' Value='ErrorRetry' />
+			</Control>
+			<Control Id='I' Type='PushButton' X='106' Y='82' Width='60' Height='17' Text='&amp;Omitir' TabSkip='yes'>
+				<Publish Event='EndDialog' Value='ErrorIgnore' />
+			</Control>
+			<Control Id='Y' Type='PushButton' X='106' Y='82' Width='60' Height='17' Text='&amp;Sí' TabSkip='yes'>
+				<Publish Event='EndDialog' Value='ErrorYes' />
+			</Control>
+			<Control Id='N' Type='PushButton' X='106' Y='82' Width='60' Height='17' Text='&amp;No' TabSkip='yes'>
+				<Publish Event='EndDialog' Value='ErrorNo' />
+			</Control>
+		</Dialog>
+
+		<!-- Diálogos con identificador reservado por Windows Installer para archivos en uso -->
+		<Dialog Id='FilesInUse' X='50' Y='50' Width='370' Height='270' KeepModeless='yes' Title='Archivos en uso — [ProductName]'>
+			<Control Id='TopBanner' Type='Bitmap' X='0' Y='0' Width='370' Height='44' Text='Taraseo_Banner' Disabled='yes' TabSkip='yes' />
+			<Control Id='HeaderTitle' Type='Text' X='16' Y='7' Width='270' Height='14' Text='{\Taraseo_Font_Title}Archivos en uso' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='HeaderDesc' Type='Text' X='22' Y='23' Width='290' Height='16' Text='Algunas aplicaciones están utilizando archivos que deben actualizarse.' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='TopLine' Type='Line' X='0' Y='44' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='Msg' Type='Text' X='22' Y='54' Width='326' Height='34' Text='Cierra las aplicaciones indicadas a continuación y haz clic en Reintentar, o bien en Omitir para continuar (podría requerir reinicio).' TabSkip='yes' />
+			<Control Id='List' Type='ListBox' X='22' Y='94' Width='326' Height='128' Sunken='yes' Property='FileInUseProcess' TabSkip='yes' />
+			<Control Id='Divider' Type='Line' X='0' Y='234' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='ExitBtn' Type='PushButton' X='166' Y='243' Width='60' Height='17' Text='&amp;Salir' TabSkip='no'>
+				<Publish Event='EndDialog' Value='Exit' />
+			</Control>
+			<Control Id='IgnoreBtn' Type='PushButton' X='234' Y='243' Width='60' Height='17' Text='&amp;Omitir' TabSkip='no'>
+				<Publish Event='EndDialog' Value='Ignore' />
+			</Control>
+			<Control Id='RetryBtn' Type='PushButton' X='302' Y='243' Width='58' Height='17' Text='&amp;Reintentar' Default='yes' Cancel='yes' TabSkip='no'>
+				<Publish Event='EndDialog' Value='Retry' />
+			</Control>
+		</Dialog>
+
+		<Dialog Id='MsiRMFilesInUse' X='50' Y='50' Width='370' Height='270' KeepModeless='yes' Title='Archivos en uso — [ProductName]'>
+			<Control Id='TopBanner' Type='Bitmap' X='0' Y='0' Width='370' Height='44' Text='Taraseo_Banner' Disabled='yes' TabSkip='yes' />
+			<Control Id='HeaderTitle' Type='Text' X='16' Y='7' Width='270' Height='14' Text='{\Taraseo_Font_Title}Archivos en uso' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='HeaderDesc' Type='Text' X='22' Y='23' Width='290' Height='16' Text='Algunas aplicaciones están utilizando archivos que deben actualizarse.' Transparent='yes' NoPrefix='yes' TabSkip='yes' />
+			<Control Id='TopLine' Type='Line' X='0' Y='44' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='Msg' Type='Text' X='22' Y='54' Width='326' Height='34' Text='Las siguientes aplicaciones están usando archivos necesarios para completar la instalación. Elige cómo deseas continuar:' TabSkip='yes' />
+			<Control Id='List' Type='ListBox' X='22' Y='92' Width='326' Height='86' Sunken='yes' Property='FileInUseProcess' TabSkip='yes' />
+			<Control Id='ShutdownOption' Type='RadioButtonGroup' X='26' Y='186' Width='318' Height='42' Property='TARASEO_RM_OPTION' TabSkip='no' />
+			<Control Id='Divider' Type='Line' X='0' Y='234' Width='370' Height='0' Disabled='yes' TabSkip='yes' />
+			<Control Id='OkBtn' Type='PushButton' X='234' Y='243' Width='60' Height='17' Text='Aceptar' Default='yes' TabSkip='no'>
+				<Publish Condition='TARASEO_RM_OPTION~=&quot;UseRM&quot;' Event='RMShutdownAndRestart' Value='0' />
+				<Publish Event='EndDialog' Value='Return' />
+			</Control>
+			<Control Id='CancelBtn' Type='PushButton' X='302' Y='243' Width='58' Height='17' Text='Cancelar' Cancel='yes' TabSkip='no'>
+				<Publish Event='EndDialog' Value='Exit' />
+			</Control>
+		</Dialog>
+
+		<!-- Mensajes estándar del motor Windows Installer en español -->
+		<Error Id='0' Message='{{Error grave: }}' />
+		<Error Id='1' Message='{{Error [1]. }}' />
+		<Error Id='2' Message='Advertencia [1].' />
+		<Error Id='3' />
+		<Error Id='4' Message='Información [1].' />
+		<Error Id='5' Message='Ocurrió un error inesperado al instalar este paquete (código [1]). {{Argumentos: [2], [3], [4]}}' />
+		<Error Id='6' />
+		<Error Id='7' Message='{{Disco lleno: }}' />
+		<Error Id='8' Message='Acción [Time]: [1]. [2]' />
+		<Error Id='9' Message='[ProductName]' />
+		<Error Id='10' Message='{[2]}{, [3]}{, [4]}' />
+		<Error Id='11' Message='Tipo de mensaje: [1], Argumento: [2]' />
+		<Error Id='12' Message='=== Inicio de registro: [Date] [Time] ===' />
+		<Error Id='13' Message='=== Fin de registro: [Date] [Time] ===' />
+		<Error Id='14' Message='Inicio de acción [Time]: [1].' />
+		<Error Id='15' Message='Fin de acción [Time]: [1]. Código de retorno: [2].' />
+		<Error Id='16' Message='Tiempo restante: {[1] minutos }{[2] segundos}' />
+		<Error Id='17' Message='Memoria insuficiente. Cierra otras aplicaciones e inténtalo de nuevo.' />
+		<Error Id='18' Message='El instalador dejó de responder.' />
+		<Error Id='19' Message='El instalador se detuvo antes de finalizar.' />
+		<Error Id='20' Message='Espera mientras Windows configura [ProductName]...' />
+		<Error Id='21' Message='Recopilando información necesaria...' />
+		<Error Id='22' Message='Retirando versiones anteriores...' />
+		<Error Id='23' Message='Preparando la retirada de versiones anteriores...' />
+		<Error Id='32' Message='La instalación de {[ProductName] }se completó correctamente.' />
+		<Error Id='33' Message='La instalación de {[ProductName] }falló.' />
+		<Error Id='1101' Message='No se pudo leer el archivo [2].{{ Error del sistema [3].}} Comprueba que exista y tengas acceso.' />
+		<Error Id='1301' Message='No se puede crear el archivo &apos;[2]&apos; porque ya existe una carpeta con ese nombre.' />
+		<Error Id='1302' Message='Inserta el disco: [2]' />
+		<Error Id='1303' Message='Permisos insuficientes para acceder a la carpeta [2]. Inicia sesión como administrador e inténtalo de nuevo.' />
+		<Error Id='1304' Message='Error al escribir el archivo [2]. Comprueba que tienes permisos en esa carpeta.' />
+		<Error Id='1305' Message='Error al leer el archivo [2].{{ Error del sistema [3].}}' />
+		<Error Id='1306' Message='Otra aplicación tiene abierto en exclusiva el archivo &apos;[2]&apos;. Ciérrala y haz clic en Reintentar.' />
+		<Error Id='1307' Message='No hay espacio libre suficiente para instalar [2]. Libera espacio y haz clic en Reintentar.' />
+		<Error Id='1308' Message='No se encontró el archivo de origen [2].' />
+		<Error Id='1309' Message='Error al leer el archivo [3].{{ Error del sistema [2].}}' />
+		<Error Id='1310' Message='Error al escribir el archivo [3].{{ Error del sistema [2].}}' />
+		<Error Id='1311' Message='No se encontró el archivo de origen{{ (paquete)}}: [2].' />
+		<Error Id='1312' Message='No se puede crear la carpeta &apos;[2]&apos; porque ya existe un archivo con ese nombre.' />
+		<Error Id='1313' Message='La unidad [2] no está disponible actualmente. Elige otra.' />
+		<Error Id='1314' Message='La ruta especificada &apos;[2]&apos; no está disponible.' />
+		<Error Id='1315' Message='No se puede escribir en la carpeta [2].' />
+		<Error Id='1316' Message='Error de red al intentar leer el archivo [2].' />
+		<Error Id='1317' Message='Error al crear la carpeta [2].' />
+		<Error Id='1318' Message='Error de red al intentar crear la carpeta [2].' />
+		<Error Id='1319' Message='Error de red al abrir el paquete de origen [2].' />
+		<Error Id='1320' Message='La ruta especificada es demasiado larga: [2].' />
+		<Error Id='1321' Message='Permisos insuficientes para modificar el archivo [2].' />
+		<Error Id='1322' Message='Una parte de la ruta &apos;[2]&apos; no es válida o supera la longitud permitida.' />
+		<Error Id='1323' Message='La ruta &apos;[2]&apos; contiene nombres no permitidos por Windows.' />
+		<Error Id='1324' Message='La ruta &apos;[2]&apos; contiene un carácter no válido.' />
+		<Error Id='1325' Message='&apos;[2]&apos; no es un nombre corto de archivo válido.' />
+		<Error Id='1326' Message='Error al consultar los permisos de seguridad de [3] (código [2]).' />
+		<Error Id='1327' Message='Unidad no válida: [2].' />
+		<Error Id='1328' Message='No se pudo aplicar el parche al archivo [2].{{ Error del sistema: [3].}}' />
+		<Error Id='1329' Message='El paquete [2] no está firmado digitalmente o está dañado.' />
+		<Error Id='1330' Message='La firma digital del paquete [2] no es válida.{{ Error [3].}}' />
+		<Error Id='1331' Message='Error de comprobación CRC al copiar el archivo [2].' />
+		<Error Id='1332' Message='Error de comprobación CRC al mover el archivo [2].' />
+		<Error Id='1333' Message='Error de comprobación CRC al actualizar el archivo [2].' />
+		<Error Id='1334' Message='No se encontró el archivo &apos;[2]&apos; dentro del paquete &apos;[3]&apos;.' />
+		<Error Id='1335' Message='El archivo de paquete &apos;[2]&apos; está dañado y no puede utilizarse.' />
+		<Error Id='1336' Message='No se pudo crear un archivo temporal necesario para la instalación.{{ Carpeta: [3]. Código: [2].}}' />
+		<Error Id='1401' Message='No se pudo crear la clave de registro [2].{{ Error [3].}}' />
+		<Error Id='1402' Message='No se pudo abrir la clave de registro [2].{{ Error [3].}}' />
+		<Error Id='1403' Message='No se pudo eliminar el valor [2] de la clave [3].{{ Error [4].}}' />
+		<Error Id='1404' Message='No se pudo eliminar la clave de registro [2].{{ Error [3].}}' />
+		<Error Id='1405' Message='No se pudo leer el valor [2] de la clave [3].{{ Error [4].}}' />
+		<Error Id='1406' Message='No se pudo escribir el valor [2] en la clave [3].{{ Error [4].}}' />
+		<Error Id='1407' Message='No se pudieron consultar los valores de la clave [2].{{ Error [3].}}' />
+		<Error Id='1408' Message='No se pudieron consultar las subclaves de [2].{{ Error [3].}}' />
+		<Error Id='1409' Message='No se pudo leer la información de seguridad de la clave [2].{{ Error [3].}}' />
+		<Error Id='1410' Message='Se requieren [2] KB adicionales en el registro para continuar.' />
+		<Error Id='1500' Message='Ya hay otra instalación en curso. Espera a que termine antes de continuar.' />
+		<Error Id='1501' Message='Error al acceder a datos protegidos de Windows Installer.' />
+		<Error Id='1502' Message='El usuario &apos;[2]&apos; inició previamente una instalación de &apos;[3]&apos;. La instalación actual continuará.' />
+		<Error Id='1503' Message='El usuario &apos;[2]&apos; inició previamente una instalación de &apos;[3]&apos; y debe completarla antes de usar el programa.' />
+		<Error Id='1601' Message='Espacio insuficiente en la unidad &apos;[2]&apos;: se requieren [3] KB y hay [4] KB disponibles.' />
+		<Error Id='1602' Message='¿Seguro que deseas cancelar la operación?' />
+		<Error Id='1603' Message='El archivo [2][3] está en uso{ por [4] (PID [5])}. Cierra la aplicación y haz clic en Reintentar.' />
+		<Error Id='1604' Message='El producto &apos;[2]&apos; ya está instalado y es incompatible con este paquete.' />
+		<Error Id='1605' Message='Espacio insuficiente en &apos;[2]&apos; para guardar datos de reversión (requerido: [3] KB, disponible: [4] KB).' />
+		<Error Id='1606' Message='No se pudo acceder a la ubicación de red [2].' />
+		<Error Id='1607' Message='Debes cerrar las siguientes aplicaciones antes de continuar:' />
+		<Error Id='1608' Message='No se encontró ningún producto previo compatible en este equipo.' />
+		<Error Id='1609' Message='Error al aplicar permisos de seguridad para [2].{{ Error [3].}}' />
+		<Error Id='1701' Message='La clave [2] no es válida.' />
+		<Error Id='1702' Message='Es necesario reiniciar el equipo antes de continuar con la configuración de [2]. ¿Deseas reiniciar ahora?' />
+		<Error Id='1703' Message='Debes reiniciar el equipo para que los cambios en [2] surtan efecto. ¿Deseas reiniciar ahora?' />
+		<Error Id='1704' Message='Hay una instalación suspendida de [2]. ¿Deseas deshacer esos cambios para continuar?' />
+		<Error Id='1705' Message='Hay una instalación previa de este producto en progreso. ¿Deseas deshacerla para continuar?' />
+		<Error Id='1706' Message='No se encontró el paquete de instalación de [2] (&apos;[3]&apos;).' />
+		<Error Id='1707' Message='Instalación completada correctamente.' />
+		<Error Id='1708' Message='La instalación falló.' />
+		<Error Id='1709' Message='Producto: [2] -- [3]' />
+		<Error Id='1710' Message='Puedes restaurar el equipo a su estado anterior o continuar más tarde. ¿Deseas restaurar ahora?' />
+		<Error Id='1711' Message='Error al guardar información de instalación en disco. Comprueba el espacio disponible y reintenta.' />
+		<Error Id='1712' Message='Faltan archivos necesarios para restaurar el estado anterior del equipo.' />
+		<Error Id='1713' Message='[2] no pudo instalar uno de sus requisitos previos.{{ Error [3].}}' />
+		<Error Id='1714' Message='No se pudo retirar la versión anterior de [2].{{ Error [3].}}' />
+		<Error Id='1715' Message='Se instaló [2].' />
+		<Error Id='1716' Message='Se configuró [2].' />
+		<Error Id='1717' Message='Se desinstaló [2].' />
+		<Error Id='1718' Message='El archivo [2] fue rechazado por la directiva de firma digital.' />
+		<Error Id='1719' Message='No se pudo acceder al servicio Windows Installer.' />
+		<Error Id='1720' Message='No se pudo ejecutar un script necesario del paquete.{{ Acción [2], error [3].}}' />
+		<Error Id='1721' Message='No se pudo ejecutar un programa requerido por el instalador.{{ Acción [2].}}' />
+		<Error Id='1722' Message='Un programa ejecutado durante la instalación no finalizó como se esperaba.{{ Acción [2].}}' />
+		<Error Id='1723' Message='No se pudo ejecutar una biblioteca DLL requerida por el instalador.{{ Acción [2], entrada [3].}}' />
+		<Error Id='1724' Message='Desinstalación completada correctamente.' />
+		<Error Id='1725' Message='La desinstalación falló.' />
+		<Error Id='1726' Message='Publicación completada correctamente.' />
+		<Error Id='1727' Message='La publicación falló.' />
+		<Error Id='1728' Message='Configuración completada correctamente.' />
+		<Error Id='1729' Message='La configuración falló.' />
+		<Error Id='1730' Message='Necesitas permisos de administrador para desinstalar esta aplicación.' />
+		<Error Id='1731' Message='El paquete de origen de [2] no coincide con el paquete en caché (&apos;[3]&apos;).' />
+		<Error Id='1732' Message='Es necesario reiniciar el equipo para completar la instalación de [2]. Otros usuarios tienen sesión abierta. ¿Deseas reiniciar ahora?' />
+		<Error Id='1801' Message='La ruta [2] no es válida. Introduce una ruta correcta.' />
+		<Error Id='1802' Message='Memoria insuficiente. Cierra otras aplicaciones y vuelve a intentarlo.' />
+		<Error Id='1803' Message='No hay ningún disco en la unidad [2].' />
+		<Error Id='1804' Message='No hay ningún disco en la unidad [2]. Selecciona otra unidad.' />
+		<Error Id='1805' Message='La carpeta [2] no existe. Introduce una carpeta existente.' />
+		<Error Id='1806' Message='No tienes permisos suficientes para leer esta carpeta.' />
+		<Error Id='1807' Message='No se pudo determinar una carpeta de destino válida.' />
+		<Error Id='1901' Message='Error al leer la base de datos del paquete [2].' />
+		<Error Id='1902' Message='Se programó renombrar [2] a [3] al reiniciar el equipo.' />
+		<Error Id='1903' Message='Se programó eliminar [2] al reiniciar el equipo.' />
+		<Error Id='1904' Message='No se pudo registrar el módulo [2] (HRESULT [3]).' />
+		<Error Id='1905' Message='No se pudo anular el registro del módulo [2] (HRESULT [3]).' />
+		<Error Id='1906' Message='No se pudo guardar en caché el paquete [2] (error [3]).' />
+		<Error Id='1907' Message='No se pudo registrar la fuente [2].' />
+		<Error Id='1908' Message='No se pudo anular el registro de la fuente [2].' />
+		<Error Id='1909' Message='No se pudo crear el acceso directo [2].' />
+		<Error Id='1910' Message='No se pudo eliminar el acceso directo [2].' />
+		<Error Id='1911' Message='No se pudo registrar la biblioteca de tipos [2].' />
+		<Error Id='1912' Message='No se pudo anular el registro de la biblioteca de tipos [2].' />
+		<Error Id='1913' Message='No se pudo actualizar el archivo INI [2][3].' />
+		<Error Id='1914' Message='No se pudo programar el reemplazo de [3] al reiniciar.' />
+		<Error Id='1915' Message='Error al retirar el administrador de controladores ODBC ([2]: [3]).' />
+		<Error Id='1916' Message='Error al instalar el administrador de controladores ODBC ([2]: [3]).' />
+		<Error Id='1917' Message='Error al retirar el controlador ODBC [4] ([2]: [3]).' />
+		<Error Id='1918' Message='Error al instalar el controlador ODBC [4] ([2]: [3]).' />
+		<Error Id='1919' Message='Error al configurar el origen de datos ODBC [4] ([2]: [3]).' />
+		<Error Id='1920' Message='No se pudo iniciar el servicio &apos;[2]&apos; ([3]).' />
+		<Error Id='1921' Message='No se pudo detener el servicio &apos;[2]&apos; ([3]).' />
+		<Error Id='1922' Message='No se pudo eliminar el servicio &apos;[2]&apos; ([3]).' />
+		<Error Id='1923' Message='No se pudo instalar el servicio &apos;[2]&apos; ([3]).' />
+		<Error Id='1924' Message='No se pudo actualizar la variable de entorno &apos;[2]&apos;.' />
+		<Error Id='1925' Message='Se requieren permisos de administrador para completar la instalación en este equipo.' />
+		<Error Id='1926' Message='No se pudieron establecer permisos de seguridad en &apos;[3]&apos; (error [2]).' />
+		<Error Id='1927' Message='Servicios de componentes (COM+) no está disponible en este equipo.' />
+		<Error Id='1928' Message='Error al registrar la aplicación COM+.' />
+		<Error Id='1929' Message='Error al anular el registro de la aplicación COM+.' />
+		<Error Id='1930' Message='No se pudo cambiar la descripción del servicio &apos;[2]&apos; ([3]).' />
+		<Error Id='1931' Message='Windows protege el archivo de sistema [2] y no puede actualizarse desde este paquete.' />
+		<Error Id='1932' Message='No se pudo actualizar el archivo protegido de Windows [2].' />
+		<Error Id='1933' Message='No se pudieron actualizar uno o más archivos protegidos de Windows.' />
+		<Error Id='1934' Message='Las instalaciones por usuario están deshabilitadas por directiva del equipo.' />
+		<Error Id='1935' Message='Error al instalar el ensamblado &apos;[6]&apos; (HRESULT [3]).' />
+		<Error Id='1936' Message='El ensamblado &apos;[6]&apos; no tiene una firma segura válida (HRESULT [3]).' />
+		<Error Id='1937' Message='No se pudo verificar la firma o catálogo del ensamblado &apos;[6]&apos; (HRESULT [3]).' />
+		<Error Id='1938' Message='Falta uno o más módulos del ensamblado &apos;[6]&apos; (HRESULT [3]).' />
+
+		<!-- Cadenas estándar de interfaz de Windows Installer en español -->
+		<UIText Id='NewFolder' Value='Carpeta|Nueva carpeta' />
+		<UIText Id='AbsentPath' />
+		<UIText Id='bytes' Value='bytes' />
+		<UIText Id='KB' Value='KB' />
+		<UIText Id='MB' Value='MB' />
+		<UIText Id='GB' Value='GB' />
+		<UIText Id='ScriptInProgress' Value='Recopilando información necesaria...' />
+		<UIText Id='TimeRemaining' Value='Tiempo restante:{ [1] min}{ [2] s}' />
+		<UIText Id='VolumeCostVolume' Value='Unidad' />
+		<UIText Id='VolumeCostSize' Value='Tamaño' />
+		<UIText Id='VolumeCostAvailable' Value='Disponible' />
+		<UIText Id='VolumeCostRequired' Value='Requerido' />
+		<UIText Id='VolumeCostDifference' Value='Diferencia' />
+		<UIText Id='MenuAbsent' Value='No se instalará esta característica' />
+		<UIText Id='MenuAdvertise' Value='Se instalará cuando sea necesaria' />
+		<UIText Id='MenuAllCD' Value='Se ejecutará desde el medio extraíble' />
+		<UIText Id='MenuAllLocal' Value='Se instalará en el disco duro local' />
+		<UIText Id='MenuAllNetwork' Value='Se ejecutará desde la red' />
+		<UIText Id='MenuCD' Value='Se ejecutará desde el medio extraíble' />
+		<UIText Id='MenuLocal' Value='Se instalará en el disco duro local' />
+		<UIText Id='MenuNetwork' Value='Se ejecutará desde la red' />
+		<UIText Id='SelAbsentAbsent' Value='Esta característica permanecerá sin instalar' />
+		<UIText Id='SelAbsentAdvertise' Value='Esta característica se instalará cuando se utilice' />
+		<UIText Id='SelAbsentCD' Value='Esta característica se ejecutará desde el medio' />
+		<UIText Id='SelAbsentLocal' Value='Esta característica se instalará en el disco local' />
+		<UIText Id='SelAbsentNetwork' Value='Esta característica se ejecutará desde la red' />
+		<UIText Id='SelAdvertiseAbsent' Value='Esta característica dejará de estar disponible' />
+		<UIText Id='SelAdvertiseAdvertise' Value='Se instalará cuando se utilice' />
+		<UIText Id='SelAdvertiseCD' Value='Estará disponible desde el medio' />
+		<UIText Id='SelAdvertiseLocal' Value='Se instalará en el disco local' />
+		<UIText Id='SelAdvertiseNetwork' Value='Estará disponible desde la red' />
+		<UIText Id='SelCDAbsent' Value='Se desinstalará por completo' />
+		<UIText Id='SelCDAdvertise' Value='Se instalará cuando se utilice' />
+		<UIText Id='SelCDCD' Value='Continuará ejecutándose desde el medio' />
+		<UIText Id='SelCDLocal' Value='Se instalará en el disco local' />
+		<UIText Id='SelChildCostNeg' Value='Libera [1] en tu disco duro.' />
+		<UIText Id='SelChildCostPos' Value='Requiere [1] en tu disco duro.' />
+		<UIText Id='SelCostPending' Value='Calculando espacio requerido...' />
+		<UIText Id='SelLocalAbsent' Value='Esta característica se eliminará por completo' />
+		<UIText Id='SelLocalAdvertise' Value='Se retirará del disco local y se instalará bajo demanda' />
+		<UIText Id='SelLocalCD' Value='Se retirará del disco local' />
+		<UIText Id='SelLocalLocal' Value='Permanecerá instalada en el disco local' />
+		<UIText Id='SelLocalNetwork' Value='Se retirará del disco local' />
+		<UIText Id='SelNetworkAbsent' Value='Se desinstalará por completo' />
+		<UIText Id='SelNetworkAdvertise' Value='Se instalará cuando se utilice' />
+		<UIText Id='SelNetworkLocal' Value='Se instalará en el disco local' />
+		<UIText Id='SelNetworkNetwork' Value='Continuará ejecutándose desde la red' />
+		<UIText Id='SelParentCostNegNeg' Value='Libera [1] en disco ([2] de [3] subelementos, liberan [4]).' />
+		<UIText Id='SelParentCostNegPos' Value='Libera [1] en disco ([2] de [3] subelementos, requieren [4]).' />
+		<UIText Id='SelParentCostPosNeg' Value='Requiere [1] en disco ([2] de [3] subelementos, liberan [4]).' />
+		<UIText Id='SelParentCostPosPos' Value='Requiere [1] en disco ([2] de [3] subelementos, requieren [4]).' />
+	</UI>
+
+	<InstallUISequence>
+		<Show Dialog='TaraseoErrorExitDlg' OnExit='error' />
+		<Show Dialog='TaraseoCancelExitDlg' OnExit='cancel' />
+		<Show Dialog='TaraseoFinishDlg' OnExit='success' />
+		<Show Dialog='TaraseoPrepareDlg' Before='AppSearch' />
+		<Show Dialog='TaraseoResumeDlg' Before='TaraseoWelcomeDlg' Condition='Installed AND (RESUME OR Preselected)' />
+		<Show Dialog='TaraseoWelcomeDlg' Before='TaraseoMaintenanceDlg' Condition='NOT Installed OR PATCH' />
+		<Show Dialog='TaraseoMaintenanceDlg' Before='TaraseoProgressDlg' Condition='Installed AND NOT RESUME AND NOT Preselected AND NOT PATCH' />
+		<Show Dialog='TaraseoProgressDlg' Before='ExecuteAction' />
+	</InstallUISequence>
+
+	<AdminUISequence>
+		<Show Dialog='TaraseoErrorExitDlg' OnExit='error' />
+		<Show Dialog='TaraseoCancelExitDlg' OnExit='cancel' />
+		<Show Dialog='TaraseoFinishDlg' OnExit='success' />
+	</AdminUISequence>
+</Include>

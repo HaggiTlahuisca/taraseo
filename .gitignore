@@ -1,0 +1,77 @@
+# Visual Studio / MSVC
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.aps
+*.ncb
+*.opendb
+*.opensdf
+*.sdf
+*.cachefile
+*.VC.db
+*.VC.VC.opendb
+ipch/
+Browse.VC.db
+
+# Carpetas intermedias de compilación
+**/obj/
+**/x64/
+**/Win32/
+**/ARM64/
+**/Release/
+**/Debug/
+src/bin/x86/
+src/bin/arm64/
+src/tools/**/bin/
+src/setup/**/bin/
+src/3rdparty/thorvg/builddir/
+
+# CMake y Rust (salidas y configuración local de TaraseoApp)
+src/settings/out/
+src/settings/target/
+CMakeUserPresets.json
+
+# Binarios, símbolos y paquetes generados en src/bin/ y packages/
+src/bin/*.dll
+src/bin/*.exe
+src/bin/*.lib
+src/bin/*.exp
+src/bin/*.pdb
+src/bin/*.msi
+src/bin/*.wixpdb
+src/bin/*.zip
+src/bin/*.log
+packages/*.exe
+packages/*.msi
+packages/*.wixpdb
+packages/*.zip
+
+# Artefactos generales de compilación y empaquetado
+*.obj
+*.tlog
+*.lastbuildstate
+*.idb
+*.pdb
+*.ilk
+*.pch
+*.exp
+*.res
+*.wixobj
+*.wixpdb
+*.msi
+*.zip
+*.nupkg
+*.log
+
+# Conservar librerías estáticas precompiladas del proyecto
+!src/shared/Library/*.lib
+
+# Archivos temporales del sistema y respaldos
+Thumbs.db
+desktop.ini
+.DS_Store
+*.tmp
+*.bak
+*.old

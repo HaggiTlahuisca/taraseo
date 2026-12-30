@@ -1,0 +1,57 @@
+import { Tokens } from "../theme/tokens.slint";
+
+// Draggable vertical bar between left and right panes (horizontal resize).
+export component VerticalSplitter inherits Rectangle {
+    callback dragged(delta: length);
+
+    width: 10px;
+    background: transparent;
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: max(12px, (parent.height - self.height) / 2);
+        width: ta.pressed || ta.has-hover ? 4px : 2px;
+        height: min(56px, max(24px, parent.height * 0.25));
+        border-radius: self.width / 2;
+        background: ta.pressed ? Tokens.accent : ta.has-hover ? Tokens.accent-border : Tokens.stroke-strong;
+        animate width { duration: Tokens.fast; }
+        animate background { duration: Tokens.fast; }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: col-resize;
+        moved => {
+            if (self.pressed) {
+                root.dragged(self.mouse-x - self.pressed-x);
+            }
+        }
+    }
+}
+
+// Draggable horizontal bar between top and bottom panes (vertical resize).
+export component HorizontalSplitter inherits Rectangle {
+    callback dragged(delta: length);
+
+    height: 10px;
+    background: transparent;
+
+    Rectangle {
+        x: max(12px, (parent.width - self.width) / 2);
+        y: (parent.height - self.height) / 2;
+        width: min(56px, max(24px, parent.width * 0.25));
+        height: ta.pressed || ta.has-hover ? 4px : 2px;
+        border-radius: self.height / 2;
+        background: ta.pressed ? Tokens.accent : ta.has-hover ? Tokens.accent-border : Tokens.stroke-strong;
+        animate height { duration: Tokens.fast; }
+        animate background { duration: Tokens.fast; }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: row-resize;
+        moved => {
+            if (self.pressed) {
+                root.dragged(self.mouse-y - self.pressed-y);
+            }
+        }
+    }
+}

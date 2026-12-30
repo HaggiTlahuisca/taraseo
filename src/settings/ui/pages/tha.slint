@@ -1,0 +1,457 @@
+import { ComboBox } from "std-widgets.slint";
+import { AppLineEdit as LineEdit } from "../components/line-edit.slint";
+import { Tokens } from "../theme/tokens.slint";
+import { Icons } from "../theme/icons.slint";
+import { ThaState, ThaTweakRow, ThaPairRow } from "../tha-types.slint";
+import { Banner } from "../components/banner.slint";
+import { PageHeader } from "../components/page-header.slint";
+import { AppButton, Segmented } from "../components/controls.slint";
+import { ScrollColumn } from "../components/scroll-column.slint";
+import { VerticalSplitter } from "../components/splitter.slint";
+
+component TagChip inherits Rectangle {
+    in property <string> text;
+    in property <string> kind: "neutral"; // green | blue | amber | red | neutral
+
+    property <color> fg: root.kind == "green" ? Tokens.success
+        : root.kind == "amber" ? Tokens.warning
+        : root.kind == "red" ? Tokens.danger
+        : root.kind == "blue" ? Tokens.accent
+        : Tokens.text-2;
+
+    height: 22px;
+    width: content.preferred-width + 12px;
+    border-radius: Tokens.radius-xs;
+    background: root.fg.with-alpha(Tokens.dark ? 0.14 : 0.10);
+
+    content := HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        spacing: 5px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 6px;
+                height: 6px;
+                border-radius: 3px;
+                background: root.fg;
+            }
+        }
+        Text {
+            text: root.text;
+            font-size: Tokens.caption;
+            color: root.fg;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component RiskBadge inherits Rectangle {
+    in property <int> risk; // 0 Seguro, 1 Moderado, 2 Crítico
+
+    property <color> bg: root.risk == 0 ? (Tokens.dark ? #166534 : #DCFCE7)
+        : root.risk == 1 ? Tokens.warning-bg
+        : Tokens.danger-bg;
+    property <color> fg: root.risk == 0 ? (Tokens.dark ? #86EFAC : #166534)
+        : root.risk == 1 ? Tokens.warning
+        : Tokens.danger;
+    property <string> label: root.risk == 0 ? "Seguro"
+        : root.risk == 1 ? "Moderado"
+        : "Crítico";
+
+    height: 24px;
+    width: body.preferred-width + 14px;
+    border-radius: Tokens.radius-sm;
+    background: root.bg;
+    border-width: 1px;
+    border-color: root.fg.with-alpha(0.35);
+
+    body := HorizontalLayout {
+        padding-left: 7px;
+        padding-right: 7px;
+        spacing: 5px;
+        VerticalLayout {
+            alignment: center;
+            Image {
+                source: root.risk == 0 ? Icons.ok : root.risk == 1 ? Icons.warning : Icons.error;
+                width: 13px;
+                height: 13px;
+                colorize: root.fg;
+            }
+        }
+        Text {
+            text: root.label;
+            font-size: Tokens.caption;
+            font-weight: 600;
+            color: root.fg;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component StatusBadge inherits Rectangle {
+    in property <string> text;
+    in property <bool> applied;
+    in property <bool> is-tool;
+
+    property <color> fg: root.applied ? Tokens.success : root.is-tool ? Tokens.accent : Tokens.text-2;
+
+    height: 24px;
+    width: body.preferred-width + 14px;
+    border-radius: Tokens.radius-sm;
+    background: root.applied ? Tokens.success-bg : root.is-tool ? Tokens.info-bg : Tokens.layer-2;
+    border-width: 1px;
+    border-color: root.applied ? Tokens.success.with-alpha(0.35) : Tokens.stroke;
+
+    body := HorizontalLayout {
+        padding-left: 7px;
+        padding-right: 7px;
+        spacing: 5px;
+        if root.applied: VerticalLayout {
+            alignment: center;
+            Image {
+                source: Icons.check;
+                width: 12px;
+                height: 12px;
+                colorize: root.fg;
+            }
+        }
+        Text {
+            text: root.text;
+            font-size: Tokens.caption;
+            color: root.fg;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component TweakCard inherits Rectangle {
+    in property <ThaTweakRow> item;
+    in property <bool> busy;
+    in property <length> card-min-height: 176px;
+
+    min-height: root.card-min-height;
+    background: Tokens.layer;
+    border-radius: Tokens.radius-lg;
+    border-width: 1px;
+    border-color: root.item.applied ? Tokens.success.with-alpha(0.45) : Tokens.stroke;
+
+    VerticalLayout {
+        padding: Tokens.s4;
+        spacing: Tokens.s2 + 2px;
+
+        // Title + admin indicator
+        HorizontalLayout {
+            spacing: Tokens.s2;
+            Text {
+                horizontal-stretch: 1;
+                text: root.item.title;
+                font-size: Tokens.heading;
+                font-weight: 600;
+                color: Tokens.text;
+                wrap: word-wrap;
+                min-height: self.preferred-height;
+            }
+            if root.item.needs-admin: VerticalLayout {
+                alignment: start;
+                TagChip {
+                    text: "Admin";
+                    kind: "neutral";
+                }
+            }
+        }
+
+        // Tags row (styled like the reference cards)
+        HorizontalLayout {
+            spacing: Tokens.s2;
+            alignment: start;
+            if root.item.tag1 != "": TagChip {
+                text: root.item.tag1;
+                kind: root.item.tag1-kind;
+            }
+            if root.item.tag2 != "": TagChip {
+                text: root.item.tag2;
+                kind: root.item.tag2-kind;
+            }
+        }
+
+        // Description
+        Text {
+            vertical-stretch: 1;
+            text: root.item.description;
+            font-size: Tokens.body - 1px;
+            color: Tokens.text-2;
+            wrap: word-wrap;
+            min-height: self.preferred-height;
+        }
+
+        // Footer: safety + status on the left, actions on the right
+        HorizontalLayout {
+            spacing: Tokens.s2;
+            VerticalLayout {
+                alignment: center;
+                HorizontalLayout {
+                    spacing: Tokens.s2;
+                    RiskBadge { risk: root.item.risk; }
+                    StatusBadge {
+                        text: root.item.status-text;
+                        applied: root.item.applied;
+                        is-tool: root.item.is-tool;
+                    }
+                }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            HorizontalLayout {
+                spacing: Tokens.s2;
+                if root.item.can-revert: AppButton {
+                    text: root.item.revert-label != "" ? root.item.revert-label : "Revertir";
+                    enabled: !root.busy;
+                    clicked => { ThaState.revert-tweak(root.item.id); }
+                }
+                AppButton {
+                    text: root.item.apply-label != "" ? root.item.apply-label : "Aplicar";
+                    primary: !root.item.applied;
+                    enabled: !root.busy;
+                    clicked => { ThaState.apply-tweak(root.item.id); }
+                }
+            }
+        }
+    }
+}
+
+component RestorePointPromptDialog inherits Rectangle {
+    background: Tokens.scrim;
+    TouchArea { }
+
+    fs := FocusScope {
+        init => { self.focus(); }
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                ThaState.prompt-cancel();
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    Rectangle {
+        width: min(520px, root.width - 64px);
+        height: body.preferred-height;
+        background: Tokens.layer;
+        border-radius: Tokens.radius-lg;
+        border-width: 1px;
+        border-color: Tokens.stroke-strong;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: Tokens.shadow;
+        drop-shadow-offset-y: 8px;
+
+        body := VerticalLayout {
+            padding: Tokens.s6;
+            spacing: Tokens.s3;
+            HorizontalLayout {
+                spacing: Tokens.s3;
+                Image {
+                    source: Icons.warning;
+                    width: 22px;
+                    height: 22px;
+                    colorize: Tokens.warning;
+                }
+                Text {
+                    text: ThaState.prompt-title;
+                    font-size: Tokens.subtitle;
+                    font-weight: 600;
+                    color: Tokens.text;
+                    wrap: word-wrap;
+                    min-height: self.preferred-height;
+                    horizontal-stretch: 1;
+                }
+            }
+            Text {
+                text: ThaState.prompt-text;
+                color: Tokens.text-2;
+                wrap: word-wrap;
+                min-height: self.preferred-height;
+            }
+            Rectangle { height: Tokens.s2; }
+            HorizontalLayout {
+                alignment: end;
+                spacing: Tokens.s2;
+                AppButton {
+                    text: "Cancelar";
+                    clicked => { ThaState.prompt-cancel(); }
+                }
+                AppButton {
+                    text: "Aplicar sin punto";
+                    clicked => { ThaState.prompt-confirm(false); }
+                }
+                AppButton {
+                    text: "Crear punto y aplicar";
+                    primary: true;
+                    clicked => { ThaState.prompt-confirm(true); }
+                }
+            }
+        }
+    }
+}
+
+export component ThaPage inherits Rectangle {
+    property <bool> two-columns: root.width >= 820px;
+    // User-adjustable split ratio between left and right card columns (drag the splitter between cards).
+    property <float> split-ratio: 0.5;
+    property <length> card-height: 176px;
+    property <float> appear: 0;
+
+    init => {
+        root.appear = 1;
+        ThaState.activated();
+    }
+    animate appear { duration: 180ms; easing: ease-out; }
+    opacity: root.appear;
+
+    VerticalLayout {
+        padding-left: Tokens.s8 + Tokens.s1;
+        padding-right: Tokens.s8 + Tokens.s1;
+        padding-top: Tokens.s6 + Tokens.s1;
+        spacing: Tokens.s4;
+
+        PageHeader {
+            title: "Taraseo Herramientas de Administración (THA)";
+            description: "Ajustes opcionales de privacidad, rendimiento, interfaz, servicios, funciones de IA y utilidades del sistema. El primer cambio riesgoso crea un punto de restauración automático; en los siguientes podrás elegir si crear otro.";
+            busy: ThaState.busy;
+            busy-label: ThaState.busy-label;
+            AppButton {
+                text: "Actualizar estado";
+                icon: Icons.refresh;
+                icon-size: 15px;
+                colorize-icon: true;
+                enabled: !ThaState.busy;
+                clicked => { ThaState.refresh(); }
+            }
+        }
+
+        if ThaState.notice-text != "": Banner {
+            kind: ThaState.notice-kind != "" ? ThaState.notice-kind : "info";
+            title: ThaState.notice-title;
+            text: ThaState.notice-text;
+            closable: true;
+            close => { ThaState.dismiss-notice(); }
+        }
+
+        // Search, category filter, card height controls, and counter
+        HorizontalLayout {
+            spacing: Tokens.s3;
+            LineEdit {
+                horizontal-stretch: 1;
+                min-width: 160px;
+                max-width: 300px;
+                placeholder-text: "Buscar ajuste…";
+                edited(text) => { ThaState.search(text); }
+            }
+            ComboBox {
+                min-width: 180px;
+                max-width: 260px;
+                model: ThaState.categories;
+                current-index: ThaState.category;
+                selected => { ThaState.set-category(self.current-index); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            HorizontalLayout {
+                spacing: 4px;
+                Text {
+                    text: "Tarjetas:";
+                    font-size: Tokens.caption;
+                    color: Tokens.text-3;
+                    vertical-alignment: center;
+                }
+                AppButton {
+                    text: "−";
+                    clicked => { root.card-height = max(140px, root.card-height - 20px); }
+                }
+                AppButton {
+                    text: "+";
+                    clicked => { root.card-height = min(320px, root.card-height + 20px); }
+                }
+            }
+            Text {
+                text: ThaState.visible-count + " / " + ThaState.total-count;
+                font-size: Tokens.caption + 1px;
+                color: Tokens.text-2;
+                vertical-alignment: center;
+            }
+        }
+
+        grid-scroll := ScrollColumn {
+            vertical-stretch: 1;
+            fit-width: true;
+            inset-right: Tokens.s3;
+            inset-bottom: Tokens.s6;
+            spacing: Tokens.s3;
+
+            if ThaState.pairs.length == 0: Rectangle {
+                height: 96px;
+                background: Tokens.layer;
+                border-radius: Tokens.radius-lg;
+                border-width: 1px;
+                border-color: Tokens.stroke;
+                Text {
+                    text: "No se encontraron ajustes que coincidan con el filtro.";
+                    color: Tokens.text-3;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            if root.two-columns: VerticalLayout {
+                spacing: Tokens.s3;
+                for pair in ThaState.pairs: HorizontalLayout {
+                    spacing: 4px;
+
+                    if pair.has-left: TweakCard {
+                        width: clamp(max(540px, grid-scroll.visible-width - Tokens.s3 - 18px) * root.split-ratio, 260px, max(540px, grid-scroll.visible-width - Tokens.s3 - 18px) - 260px);
+                        item: pair.left;
+                        busy: ThaState.busy;
+                        card-min-height: root.card-height;
+                    }
+                    VerticalSplitter {
+                        dragged(delta) => {
+                            if (grid-scroll.visible-width > 560px) {
+                                root.split-ratio = clamp(root.split-ratio + delta / (grid-scroll.visible-width - Tokens.s3 - 18px), 0.30, 0.70);
+                            }
+                        }
+                    }
+                    if pair.has-right: TweakCard {
+                        horizontal-stretch: 1;
+                        item: pair.right;
+                        busy: ThaState.busy;
+                        card-min-height: root.card-height;
+                    }
+                    if !pair.has-right: Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                }
+            }
+
+            if !root.two-columns: VerticalLayout {
+                spacing: Tokens.s3;
+                for pair in ThaState.pairs: VerticalLayout {
+                    spacing: Tokens.s3;
+                    if pair.has-left: TweakCard {
+                        item: pair.left;
+                        busy: ThaState.busy;
+                        card-min-height: root.card-height;
+                    }
+                    if pair.has-right: TweakCard {
+                        item: pair.right;
+                        busy: ThaState.busy;
+                        card-min-height: root.card-height;
+                    }
+                }
+            }
+        }
+    }
+
+    if ThaState.prompt-shown: RestorePointPromptDialog {
+        width: 100%;
+        height: 100%;
+    }
+}

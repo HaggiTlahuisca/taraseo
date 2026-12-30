@@ -1,0 +1,48 @@
+import { Icons } from "theme/icons.slint";
+import { Pages } from "types.slint";
+
+// One card on the What's New page. `button` is the label of the card's button ("" for
+// none). The button opens the app page `page` (an id from Pages, -1 for none) or else
+// the web address `url`.
+export struct NewsItem {
+    icon: image,
+    title: string,
+    text: string,
+    button: string,
+    page: int,
+    url: string,
+}
+
+// THE PLACE TO EDIT FOR EACH RELEASE: replace the entries below with the highlights of
+// the new version (new features first, then fixes; two or three sentences at most each),
+// and the page, the heading and the sidebar dot follow. Keep it to the current version;
+// older ones are in the release notes. Wrap every text in @tr so translators can follow.
+export global WhatsNew {
+    out property <string> release-notes-url: "https://github.com/HaggiTlahuisca/taraseo/releases";
+    out property <[NewsItem]> items: [
+        {
+            icon: Icons.editor,
+            title: @tr("PowerShell 7 in the Terminal menu"),
+            text: @tr("It shows up when PowerShell 7 is installed. Hold Shift or right-click it to run it as administrator."),
+            button: "",
+            page: -1,
+            url: "",
+        },
+        {
+            icon: Icons.effects,
+            title: @tr("Faster right-clicks"),
+            text: @tr("Two optional settings on the Behavior page get menus ready sooner. Both are off until you turn them on."),
+            button: @tr("Open Behavior"),
+            page: Pages.behavior,
+            url: "",
+        },
+        {
+            icon: Icons.window,
+            title: @tr("A roomier settings app"),
+            text: @tr("The window opens bigger, and Preferences has a button to reset the window size and position."),
+            button: @tr("Open Preferences"),
+            page: Pages.preferences,
+            url: "",
+        },
+    ];
+}

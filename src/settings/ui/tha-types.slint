@@ -1,0 +1,58 @@
+// State and data structures for Taraseo Herramientas de Administración (THA)
+// inside TaraseoApp (src/ThaController.cpp).
+
+export struct ThaTweakRow {
+    id: string,
+    category: int,          // 1..7
+    category-label: string,
+    title: string,
+    description: string,
+    tag1: string,
+    tag1-kind: string,      // green | blue | amber | red | neutral
+    tag2: string,
+    tag2-kind: string,
+    risk: int,              // 0 = Seguro, 1 = Moderado, 2 = Crítico
+    applied: bool,
+    status-text: string,    // "Aplicado" | "Predeterminado" | "Herramienta"
+    apply-label: string,    // "Aplicar" | "Abrir" | "Ejecutar" | "Desactivar"
+    revert-label: string,   // "Revertir" | ""
+    can-revert: bool,
+    is-tool: bool,
+    needs-admin: bool,
+}
+
+export struct ThaPairRow {
+    has-left: bool,
+    left: ThaTweakRow,
+    has-right: bool,
+    right: ThaTweakRow,
+}
+
+export global ThaState {
+    in property <[string]> categories;
+    in-out property <int> category: 0;
+    in property <[ThaPairRow]> pairs;
+    in property <int> visible-count: 0;
+    in property <int> total-count: 0;
+    in property <bool> busy: false;
+    in property <string> busy-label;
+    in property <string> notice-kind;       // "" | ok | info | warning | error
+    in property <string> notice-title;
+    in property <string> notice-text;
+    in property <bool> restore-point-done: false;
+
+    // Modal prompt for subsequent risky changes (after the first restore point was already created).
+    in property <bool> prompt-shown: false;
+    in property <string> prompt-title;
+    in property <string> prompt-text;
+
+    callback activated();
+    callback refresh();
+    callback search(text: string);
+    callback set-category(index: int);
+    callback apply-tweak(id: string);
+    callback revert-tweak(id: string);
+    callback prompt-confirm(create-restore-point: bool);
+    callback prompt-cancel();
+    callback dismiss-notice();
+}

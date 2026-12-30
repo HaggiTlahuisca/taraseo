@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 Haggi Tlahuisca
+# SPDX-License-Identifier: CC-BY-SA-4.0
+
+version = 1
+
+[[annotations]]
+path = [
+    "packages/scoop/Taraseo.json",
+]
+# Additional terms apply under Section 7; see ADDITIONAL_TERMS.md.
+SPDX-FileCopyrightText = "2026 Haggi Tlahuisca"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = [
+    "material visual Taraseo/Taraseo-logo.png",
+    "material visual Taraseo/Taraseo-logo-transparente.png",
+    "material visual Taraseo/Taraseo-nombre-transparente.png",
+    "material visual Taraseo/logo-256.png",
+    "material visual Taraseo/logo-512.png",
+    "material visual Taraseo/app.ico",
+    "packages/assets/logo-32.png",
+    "packages/assets/logo-128.png",
+    "packages/assets/logo-256.png",
+    "packages/assets/logo-512.png",
+    "src/shared/Resource/logo.png",
+    "src/shared/Resource/wordmark.png",
+    "src/shared/Resource/main.ico",
+    "src/settings/res/logo-256.png",
+    "src/settings/res/app.ico",
+    "src/setup/wix/res/Taraseo_Banner.png",
+    "src/setup/wix/res/Taraseo_Dialog.png",
+    "src/setup/wix/res/Taraseo_Ico_Up.ico",
+    "src/setup/wix/res/Taraseo_Ico_New.ico",
+    "src/setup/wix/res/Taraseo_Ico_Warn.ico",
+    "src/setup/wix/res/Taraseo_Ico_Info.ico",
+]
+SPDX-FileCopyrightText = "2026 Haggi Tlahuisca"
+SPDX-License-Identifier = "CC-BY-SA-4.0"

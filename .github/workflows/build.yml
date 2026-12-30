@@ -1,0 +1,152 @@
+# SPDX-FileCopyrightText: 2026 Haggi Tlahuisca
+# SPDX-License-Identifier: AGPL-3.0-only
+# Additional terms apply under Section 7; see ADDITIONAL_TERMS.md.
+
+name: Build
+
+# Compila la interfaz gráfica (TaraseoApp.exe en x64), el núcleo nativo
+# (Taraseo.dll, taraseo.x86.dll, Taraseo.exe y ca.dll), los instaladores MSI
+# (x64, x86 y ARM64) y el paquete portable ZIP (x64).
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  app:
+    name: TaraseoApp (x64)
+    runs-on: windows-2022
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain (stable)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Compute Slint build cache key
+        id: cachekey
+        run: |
+          $cmake = 'src/settings/cmake/SlintFromSource.cmake'
+          $slint = (Select-String -Path $cmake -Pattern 'set\(SETTINGS_SLINT_VERSION "([^"]+)"\)').Matches[0].Groups[1].Value
+          if (-not $slint) { throw "SETTINGS_SLINT_VERSION not found in $cmake" }
+          $rustc = ((rustc --version) -replace '[^A-Za-z0-9.]+', '_').Trim('_')
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $msvc = (Get-Content "$vs\VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt" -TotalCount 1).Trim()
+          $hash = '${{ hashFiles('src/settings/cmake/SlintFromSource.cmake') }}'.Substring(0, 16)
+          $key = "taraseo-slint$slint-$rustc-msvc$msvc-$hash"
+          Write-Host "cache key: $key"
+          "key=$key" >> $env:GITHUB_OUTPUT
+
+      - name: Cache Slint and Cargo build
+        uses: actions/cache@v4
+        with:
+          path: |
+            src/settings/out/x64-release
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ steps.cachekey.outputs.key }}
+
+      - name: Configure TaraseoApp (CMake)
+        working-directory: src/settings
+        run: cmake --preset x64-release "-DTARASEO_GITHUB_REPO=${{ github.repository }}"
+
+      - name: Build TaraseoApp.exe
+        working-directory: src/settings
+        run: cmake --build --preset x64-release
+
+      - name: Upload TaraseoApp.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: taraseo-app-x64
+          path: src/bin/TaraseoApp.exe
+          if-no-files-found: error
+
+  core:
+    name: Core and MSI (${{ matrix.platform }})
+    needs: app
+    runs-on: windows-2022
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [ release ]
+        platform: [ x64, x86, ARM64 ]
+    env:
+      SOLUTION_FILE_PATH: src/Taraseo.sln
+      BUILD_CONFIGURATION: ${{ matrix.configuration }}
+      BUILD_PLATFORM: ${{ matrix.platform }}
+      BIN_PATH: ${{ github.workspace }}\src\bin
+      PACKAGES_PATH: ${{ github.workspace }}\packages
+      REQUIRE_APP: ${{ matrix.platform != 'x86' }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Add MSBuild to PATH
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Download TaraseoApp.exe
+        if: matrix.platform != 'x86'
+        uses: actions/download-artifact@v4
+        with:
+          name: taraseo-app-x64
+          path: src/bin
+
+      - name: Build 32-bit DLL (taraseo.x86.dll)
+        if: matrix.platform == 'x64'
+        run: ./scripts/build-x86-dll.ps1
+
+      - name: Build core and MSI
+        run: msbuild $env:SOLUTION_FILE_PATH -m -p:Configuration=$env:BUILD_CONFIGURATION -p:Platform=$env:BUILD_PLATFORM -p:RequireAppExe=$env:REQUIRE_APP
+
+      - name: Build portable ZIP (${{ matrix.platform }})
+        run: ./scripts/make-portable.ps1 -Arch $env:BUILD_PLATFORM
+
+      - name: Upload MSI installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: taraseo-msi-${{ matrix.platform }}
+          path: ${{ env.PACKAGES_PATH }}\Taraseo-*.msi
+          if-no-files-found: error
+
+      - name: Upload portable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: taraseo-portable-${{ matrix.platform }}
+          path: ${{ env.PACKAGES_PATH }}\Taraseo-*-portable.zip
+          if-no-files-found: error
+
+      - name: Upload binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: taraseo-${{ matrix.platform }}
+          path: |
+            ${{ env.BIN_PATH }}\*
+            !${{ env.BIN_PATH }}\*.lib
+            !${{ env.BIN_PATH }}\*.exp
+            !${{ env.BIN_PATH }}\*.wixpdb
+            !${{ env.BIN_PATH }}\*.msi
+            !${{ env.BIN_PATH }}\ca.dll
+            !${{ env.BIN_PATH }}\x86\**
+          if-no-files-found: warn
+          compression-level: 6
+          overwrite: false
+          include-hidden-files: false

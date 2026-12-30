@@ -1,0 +1,11 @@
+;LIBRARY "ca"
+
+EXPORTS
+	Install
+	Uninstall
+	PurgeMachine
+	Update
+	RestoreConfig
+	CheckPreviousInstalls
+	;ShellExecute
+

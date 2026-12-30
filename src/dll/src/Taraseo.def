@@ -1,0 +1,12 @@
+LIBRARY	"taraseo.dll"
+VERSION 1.9
+EXPORTS
+	DllCanUnloadNow			PRIVATE
+	DllGetClassObject		PRIVATE
+	ConfigCheck				PRIVATE
+	ConfigCheckTitles		PRIVATE
+	ConfigTree				PRIVATE
+	HookGuard				PRIVATE
+	;DllRegisterServer		PRIVATE
+	;DllUnregisterServer		PRIVATE
+	;DllInstall				PRIVATE

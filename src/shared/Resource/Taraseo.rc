@@ -1,0 +1,125 @@
+#pragma code_page(65001) // utf-8
+//#pragma code_page(1252) // English
+
+#include <windows.h>
+#include <commctrl.h>
+#include "..\resource.h"
+
+LANGUAGE LANG_SPANISH, SUBLANG_SPANISH_MEXICAN
+
+//
+// Version Information resources
+//
+1 VERSIONINFO
+    FILEVERSION     VERSION_MAJOR,VERSION_MINOR,VERSION_BUILD,VERSION_REV
+    PRODUCTVERSION  VERSION_MAJOR,VERSION_MINOR,0,0
+    FILEOS          VOS_NT_WINDOWS32
+    FILESUBTYPE     VFT2_UNKNOWN
+    FILEFLAGSMASK   VS_FFI_FILEFLAGSMASK
+	FILEFLAGS		VS_DEBUG
+	FILETYPE		TFILETYPE
+{
+    BLOCK "StringFileInfo"
+    {
+		//"000004b0"	// Neutral
+        BLOCK "080A04b0"
+        {
+			VALUE "CompanyName", APP_COMPANY
+#ifdef APP_CANARY 
+			VALUE "FileDescription", APP_FULLNAME L" " APP_CANARY
+#else
+			VALUE "FileDescription", APP_FULLNAME
+#endif
+			VALUE "FileVersion", APP_VERSION
+			VALUE "InternalName", APP_FILENAME
+			VALUE "LegalCopyright", L"\xA9 2026 Taraseo"
+			VALUE "OriginalFilename", APP_FILENAME
+			VALUE "ProductName", APP_NAME
+			VALUE "ProductVersion", APP_PRODUCT_VERSION
+        }
+    }
+    BLOCK "VarFileInfo"
+    {
+        VALUE "Translation", 0x080A, 0x04B0
+    }
+}
+
+#ifdef _WINDLL
+
+FONTICON			RCDATA			".\\Taraseo.ttf"
+
+#else
+//
+// Icon resources
+//
+IDI_RPMICON			ICON			".\\main.ico"
+IDI_LOGO			RCDATA			".\\logo.png"
+IDI_WORDMARK		RCDATA			".\\wordmark.png"
+#endif
+//
+// Manifest resources
+//
+TRT_MANIFEST		RT_MANIFEST		".\\manifest.xml"
+
+//
+// Bitmap resources
+//
+//IDB_BITMAP1        BITMAP         "bitmap1.bmp"
+
+//
+// String Table resources
+//
+STRINGTABLE
+{
+#ifdef _WINDLL
+	IDS_SELECT_FOLDER				L"Por favor, selecciona una carpeta."
+#endif
+	IDS_REGISTER_SUCCESS			L"El registro se completó correctamente."
+	IDS_UNREGISTER_SUCCESS			L"La anulación del registro se completó correctamente."
+	IDS_REGISTER_NOT_SUCCESS		L"No se pudo completar el registro."
+	IDS_UNREGISTER_NOT_SUCCESS		L"No se pudo completar la anulación del registro."
+	IDS_ADMIN_PRIVILEGES			L"Faltan permisos de administrador."
+	IDS_WINDOWS_COMPATIBILITY		L"Versión de Windows no compatible. Se requiere al menos Windows 7."
+	IDS_RESTART_EXPLORERQ			L"¿Reiniciar el Explorador de Windows?"
+	IDS_RESTART_EXPLORER			L"Reiniciar el Explorador."
+}
+
+//
+// Dialog resources
+//
+#ifdef _WINDLL
+
+IDD_INPUTBOX DIALOGEX 0, 0, 300, 60
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_CAPTION | WS_SYSMENU | DS_CENTER
+CAPTION "Entrada de Taraseo"
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+{
+	LTEXT           "Indicador:", IDC_INPUTBOX_PROMPT, 5, 5, 290, 14, SS_NOPREFIX
+	EDITTEXT        IDC_INPUTBOX_EDIT, 5, 20, 290, 14, ES_AUTOHSCROLL
+	DEFPUSHBUTTON   "Aceptar", IDOK, 245, 40, 50, 14, WS_GROUP
+	PUSHBUTTON      "Cancelar", IDCANCEL, 190, 40, 50, 14, WS_GROUP
+}
+
+IDD_COMBOBOX DIALOGEX 0, 0, 300, 60
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_CAPTION | WS_SYSMENU | DS_CENTER
+CAPTION "Selección de Taraseo"
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+{
+	LTEXT           "Indicador:", IDC_COMBOBOX_PROMPT, 5, 5, 290, 14, SS_NOPREFIX
+	COMBOBOX        IDC_COMBOBOX_COMBO, 5, 20, 290, 120, CBS_DROPDOWNLIST | CBS_HASSTRINGS | WS_VSCROLL | WS_TABSTOP
+	DEFPUSHBUTTON   "Aceptar", IDOK, 245, 40, 50, 14, WS_GROUP
+	PUSHBUTTON      "Cancelar", IDCANCEL, 190, 40, 50, 14, WS_GROUP
+}
+
+#else
+
+IDD_CMDLINE DIALOGEX 0, 0, 280, 185
+STYLE DS_SETFONT | DS_CENTER | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Taraseo"
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+{
+	EDITTEXT		IDC_CMDLINE_TEXT, 10, 10, 260, 150, ES_MULTILINE | ES_READONLY | NOT WS_BORDER | WS_VSCROLL | NOT WS_TABSTOP
+	DEFPUSHBUTTON   "Aceptar", IDOK, 220, 165, 50, 15
+}
+
+#endif
