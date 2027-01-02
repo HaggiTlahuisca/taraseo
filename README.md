@@ -58,6 +58,10 @@
 - **Taraseo Herramientas de Administración (THA) y ajustes de privacidad/sistema:** además de la gestión de menús contextuales, Taraseo incluye un apartado dedicado dentro de `TaraseoApp` con ajustes opcionales de privacidad, telemetría, funciones de IA, rendimiento, red, servicios, interfaz y notificaciones (con punto de restauración automático en el primer cambio riesgoso y aviso emergente opcional en los siguientes). En el menú contextual (`imports\tha.nss`) se conservan únicamente los accesos rápidos esenciales: Terminal unificada, Modo Dios, Administrador de tareas, sesión/energía y accesos sin aviso de UAC.
 - **Compatibilidad amplia con Windows:** compatible desde Windows 7 hasta Windows 11 (incluyendo compilaciones Canary/Dev).
 - **Configuración flexible por usuario o por equipo:** soporte para registro por equipo (`HKLM`) o por usuario sin permisos de administrador (`HKCU` mediante `-user`), y configuración editable en `%APPDATA%\Taraseo`.
+- **Personalización reversible de menús nativos y protección de terceros:** `imports\modify.nss` permite elegir entre el perfil predeterminado «Taraseo unificado» (`$taraseo_keep_native = 0`) o «Conservar entradas de Windows y terceros» (`$taraseo_keep_native = 1`), además de proteger elementos de terceros (como Quick Share) y aceptar excepciones con `$taraseo_never_hide`.
+- **Accesos sin aviso de UAC y reparación automática:** THA crea tareas `SinUAC_*` con lanzador propio (`Taraseo.exe -run-uac <tarea>`, sin ventana ni `.vbs`), actualiza todos los `.lnk` del programa (Inicio, escritorio, barra de tareas, inicio rápido y Enviar a) y permite repararlos o migrarlos desde **THA → Reaplicar accesos sin UAC**.
+- **Mapeo de programas en varios discos con consentimiento:** en **Abrir con**, si existen varios discos fijos, TaraseoApp solicita permiso explícito para explorar las carpetas de programas en las unidades seleccionadas (con tiempo límite por unidad para no bloquear discos en reposo).
+- **Navegación con historial en TaraseoApp:** botones **Atrás** y **Adelante** en todas las páginas, atajos `Alt+Izquierda` / `Alt+Derecha`, botones laterales del ratón y confirmación ante cambios sin guardar.
 
 ---
 
@@ -113,6 +117,20 @@ Taraseo.exe -?
 ### Cambio de idioma
 Taraseo incluye `imports\lang\es-MX.nss` como idioma base predeterminado (siempre cargado primero como respaldo) y busca automáticamente el archivo coincidente con el idioma del sistema en `imports\lang\`. Para fijar un idioma manualmente, edita `taraseo.nss` en tu carpeta de configuración y agrega o descomenta la línea `import lang 'imports/lang/<idioma>.nss'`.
 
+### Registro y cómo reportar un problema
+Taraseo escribe un registro local, `taraseo.log`, junto a sus archivos. Si esa carpeta no permite escribir (por ejemplo, en `Archivos de programa`), lo escribe en `%LOCALAPPDATA%\Taraseo`. Para verlo, abre TaraseoApp, ve a la página **Inicio** y revisa la sección **Diagnósticos**; el enlace **Solo incidentes** muestra únicamente los sucesos que conviene reportar, como un cierre inesperado, un cierre anormal de la sesión anterior o un fallo al guardar la configuración.
+
+Para reportar un problema:
+1. Abre **Diagnósticos** en la página Inicio.
+2. Pulsa **Copiar resumen para reportar**. El resumen incluye la versión, la ruta del registro y las entradas recientes. Tu carpeta de usuario aparece como `%USERPROFILE%` y tu nombre de usuario como «usuario».
+3. Revisa el texto antes de compartirlo y pégalo en tu reporte.
+
+Detalles de funcionamiento:
+- El registro es **local**. Taraseo no envía datos a ningún servidor ni incluye telemetría.
+- Cuando `taraseo.log` llega a 1 MB, su contenido anterior pasa a `taraseo.log.1` y el registro empieza de nuevo.
+- Mientras TaraseoApp está abierta existe `%APPDATA%\Taraseo\sesion-en-curso.txt`, que se borra al cerrarla. Si al iniciar sigue ahí, el registro indica un «cierre anormal anterior». No borres ese archivo mientras la app está abierta.
+- Algunos cierres de Windows no pasan por el registro de excepciones de TaraseoApp (por ejemplo, el fallo rápido `0xc0000409`). Esos cierres aparecen solo como cierre anormal en el siguiente inicio.
+
 ---
 
 ## Guía para desarrolladores
@@ -144,6 +162,27 @@ cd taraseo
 ```
 
 En todos los pasos siguientes se llamará **raíz del repositorio** a esta carpeta `taraseo` (la que contiene `README.md`, `LICENSE`, `ADDITIONAL_TERMS.md`, `scripts/` y `src/`).
+
+---
+
+### Opción rápida: compilar todo en un solo paso (`scripts\compilar-todo.ps1`)
+
+Si prefieres no ejecutar cada paso manualmente ni cambiar de carpeta, puedes usar el script unificado desde la **raíz del repositorio** (carga automáticamente el entorno de Visual Studio 2022 si no lo ejecutas desde Developer PowerShell):
+
+```powershell
+# Compila todo para x64: TaraseoApp.exe, taraseo.x86.dll, núcleo, MSI, ZIP portable y SHA256SUMS.txt
+.\scripts\compilar-todo.ps1
+
+# Compilar las tres arquitecturas (x64, x86 y ARM64)
+.\scripts\compilar-todo.ps1 -Arch all
+
+# Recompilar solo el núcleo y los paquetes sin volver a compilar TaraseoApp.exe
+.\scripts\compilar-todo.ps1 -SkipApp
+```
+
+Todos los ejecutables (`Taraseo.exe`, `TaraseoApp.exe`), instaladores MSI, paquetes portables ZIP y `SHA256SUMS.txt` se guardan directamente en `packages\` sin duplicarse en `src\bin\`.
+
+Si deseas compilar cada componente por separado, conserva y sigue los pasos manuales de abajo.
 
 ---
 

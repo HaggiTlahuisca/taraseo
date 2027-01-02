@@ -19,7 +19,10 @@
 #include <shlobj.h>
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
+#include <cstring>
+#include <cwctype>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -211,7 +214,7 @@ ShellCli installCli(const ShellStatus *s, const ShellCli &fallback)
 } // namespace
 
 AppController::AppController(slint::ComponentHandle<AppWindow> ui, AppOptions options)
-    : ui_(std::move(ui)), options_(options), cli_(ShellCli::locate())
+    : ui_(std::move(ui)), options_(options), cli_(ShellCli::locate()), history_(options.startPage)
 {
     const auto &state = ui_->global<AppState>();
     state.set_app_version(SETTINGS_VERSION);
@@ -439,6 +442,99 @@ void AppController::pushLanguageOptions()
 
 AppController::~AppController() = default;
 
+void AppController::saveCurrentSubstate()
+{
+    const auto &st = ui_->global<AppState>();
+    const auto &pages = ui_->global<Pages>();
+    const int page = st.get_page();
+    if (page == pages.get_tha()) {
+        history_.updateCurrentSubstate(ui_->global<ThaState>().get_category());
+    } else if (page == pages.get_menumap()) {
+        history_.updateCurrentSubstate(ui_->global<MenuMapState>().get_editing() ? 1 : 0);
+    }
+}
+
+void AppController::restoreSubstate(const PageHistoryEntry &entry)
+{
+    const auto &pages = ui_->global<Pages>();
+    if (entry.page == pages.get_tha()) {
+        ui_->global<ThaState>().invoke_set_category(entry.subTab);
+    }
+}
+
+bool AppController::hasUnsavedChanges() const
+{
+    const auto &pages = ui_->global<Pages>();
+    const int page = ui_->global<AppState>().get_page();
+    if (page == pages.get_menus() && ui_->global<MenusState>().get_dirty_count() > 0)
+        return true;
+    if (page == pages.get_builder() && ui_->global<BuilderState>().get_dirty())
+        return true;
+    if (page == pages.get_openwith() && ui_->global<OpenWithState>().get_dirty())
+        return true;
+    if (page == pages.get_editor() && ui_->global<EditorState>().get_dirty_count() > 0)
+        return true;
+    if (page == pages.get_menumap() && ui_->global<MenuMapState>().get_editing() &&
+        ui_->global<MenuMapState>().get_edit_dirty())
+        return true;
+    return ui_->global<SaveState>().get_unsaved() > 0;
+}
+
+void AppController::onPageChanged(int page)
+{
+    saveCurrentSubstate();
+    history_.visit(page);
+    updateHistoryButtons();
+}
+
+void AppController::stepHistory(bool backward)
+{
+    const auto &st = ui_->global<AppState>();
+    const auto &pages = ui_->global<Pages>();
+    if (backward && st.get_page() == pages.get_menumap() && ui_->global<MenuMapState>().get_editing()) {
+        if (ui_->global<MenuMapState>().get_edit_dirty()) {
+            pendingNavBackward_ = backward;
+            st.set_nav_confirm_shown(true);
+            return;
+        }
+        ui_->global<MenuMapState>().set_editing(false);
+        return;
+    }
+    if (hasUnsavedChanges()) {
+        pendingNavBackward_ = backward;
+        st.set_nav_confirm_shown(true);
+        return;
+    }
+    stepHistoryNow(backward);
+}
+
+void AppController::stepHistoryNow(bool backward)
+{
+    const auto &st = ui_->global<AppState>();
+    const auto &pages = ui_->global<Pages>();
+    if (backward && st.get_page() == pages.get_menumap() && ui_->global<MenuMapState>().get_editing()) {
+        ui_->global<MenuMapState>().set_editing(false);
+        return;
+    }
+    saveCurrentSubstate();
+    // La página tal como está ahora: un cambio hecho justo antes puede no haber llegado aún al
+    // historial (Slint avisa de los cambios de página en su siguiente actualización).
+    history_.visit(st.get_page());
+    const auto target = backward ? history_.backEntry() : history_.forwardEntry();
+    if (target) {
+        st.set_page(target->page); // page-changed encuentra después que la página ya es la actual
+        restoreSubstate(*target);
+    }
+    updateHistoryButtons();
+}
+
+void AppController::updateHistoryButtons()
+{
+    const auto &st = ui_->global<AppState>();
+    st.set_can_go_back(history_.canBack());
+    st.set_can_go_forward(history_.canForward());
+}
+
 void AppController::bindCallbacks()
 {
     const auto &state = ui_->global<AppState>();
@@ -452,13 +548,48 @@ void AppController::bindCallbacks()
             loadTestTranslation(testFile_, true);
     });
     state.on_stop_translation([this] { stopTestTranslation(); });
+    state.on_page_changed([this](int page) { onPageChanged(page); });
+    state.on_go_back([this] { stepHistory(true); });
+    state.on_go_forward([this] { stepHistory(false); });
+    state.on_nav_confirm_leave([this] {
+        ui_->global<AppState>().set_nav_confirm_shown(false);
+        stepHistoryNow(pendingNavBackward_);
+    });
+    state.on_nav_confirm_cancel([this] { ui_->global<AppState>().set_nav_confirm_shown(false); });
+    state.on_uninstall_taraseo([this] { uninstallTaraseo(); });
     state.on_open_url([](slint::SharedString url) {
         auto w = widen(std::string_view(url.data(), url.size()));
         if (w.rfind(L"https://", 0) == 0)
             ShellExecuteW(nullptr, L"open", w.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
     });
+    const bool minidumpConsent = registry::app::get(L"CrashMinidump").value_or(0) != 0;
+    state.set_crash_minidump_enabled(minidumpConsent);
+    applog::setMinidumpEnabled(minidumpConsent);
+
     state.on_open_path([this](slint::SharedString path) { openPath(std::string(path.data(), path.size())); });
-    // Clear log: empties shell.log (the path Home already shows) and the list under it.
+    state.on_open_log_folder([this] {
+        const auto &st = ui_->global<AppState>();
+        std::string path(st.get_log_path());
+        if (path.empty())
+            return;
+        fs::path dir = fs::path(widen(path)).parent_path();
+        if (!dir.empty())
+            ShellExecuteW(nullptr, L"open", dir.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    });
+    state.on_toggle_incidents_only([this] {
+        const auto &st = ui_->global<AppState>();
+        st.set_diagnostics_incidents_only(!st.get_diagnostics_incidents_only());
+        rebuildDiagnostics();
+    });
+    state.on_toggle_crash_minidump([this] {
+        const auto &st = ui_->global<AppState>();
+        const bool next = !st.get_crash_minidump_enabled();
+        st.set_crash_minidump_enabled(next);
+        applog::setMinidumpEnabled(next);
+        registry::app::set(L"CrashMinidump", DWORD(next ? 1 : 0));
+    });
+    state.on_copy_summary([this] { copySummary(); });
+    // Clear log: empties taraseo.log (the path Home already shows) and the list under it.
     state.on_clear_log([this] {
         const auto &st = ui_->global<AppState>();
         std::string path(st.get_log_path());
@@ -468,6 +599,7 @@ void AppController::bindCallbacks()
         if (!out)
             return;
         out.close();
+        log_.clear();
         st.set_diagnostics(std::make_shared<slint::VectorModel<Diagnostic>>(std::vector<Diagnostic>{}));
     });
     state.on_reset_window_placement([this] { resetWindowPlacement(); });
@@ -612,11 +744,8 @@ void AppController::applySnapshot(Snapshot snap, bool quiet)
     state.set_status(info);
     state.set_issues(std::make_shared<slint::VectorModel<Issue>>(issuesFor(*status_, info.active_dll_exists)));
 
-    std::vector<Diagnostic> diags;
-    diags.reserve(snap.log.size());
-    for (const auto &e : snap.log)
-        diags.push_back(Diagnostic{ ss(e.level), ss(e.time), ss(e.message), ss(e.file), e.line, e.column });
-    state.set_diagnostics(std::make_shared<slint::VectorModel<Diagnostic>>(diags));
+    log_ = snap.log;
+    rebuildDiagnostics();
     state.set_log_path(ss(snap.logPath));
 
     if (firstStatus_) {
@@ -827,6 +956,123 @@ void AppController::resetConfig()
     });
 }
 
+namespace {
+
+std::string lowerAscii(std::string s)
+{
+    for (char &c : s)
+        c = char(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+
+// Sustituye `from` por `to` sin distinguir mayúsculas (las rutas de Windows no las distinguen).
+std::string replaceAllNoCase(const std::string &text, const std::string &from, const std::string &to)
+{
+    if (from.empty())
+        return text;
+    const std::string lowerText = lowerAscii(text);
+    const std::string lowerFrom = lowerAscii(from);
+    std::string out;
+    size_t pos = 0;
+    for (size_t hit = lowerText.find(lowerFrom); hit != std::string::npos; hit = lowerText.find(lowerFrom, pos)) {
+        out.append(text, pos, hit - pos);
+        out += to;
+        pos = hit + from.size();
+    }
+    out.append(text, pos, std::string::npos);
+    return out;
+}
+
+std::string envText(const wchar_t *name)
+{
+    const DWORD need = GetEnvironmentVariableW(name, nullptr, 0);
+    if (need == 0)
+        return {};
+    std::wstring value(need, L'\0');
+    const DWORD got = GetEnvironmentVariableW(name, value.data(), need);
+    if (got == 0 || got >= need)
+        return {};
+    value.resize(got);
+    return narrow(value);
+}
+
+// Sin datos personales: la carpeta del perfil pasa a %USERPROFILE% y el nombre de usuario a "usuario".
+std::string anonymize(const std::string &text)
+{
+    std::string out = replaceAllNoCase(text, envText(L"USERPROFILE"), "%USERPROFILE%");
+    return replaceAllNoCase(out, envText(L"USERNAME"), "usuario");
+}
+
+// Pone `text` en el portapapeles como texto Unicode. Falso si Windows no lo permitió.
+bool copyToClipboard(HWND owner, const std::wstring &text)
+{
+    if (!OpenClipboard(owner))
+        return false;
+    EmptyClipboard();
+    const size_t bytes = (text.size() + 1) * sizeof(wchar_t);
+    HGLOBAL mem = GlobalAlloc(GMEM_MOVEABLE, bytes);
+    bool ok = false;
+    if (mem) {
+        if (void *p = GlobalLock(mem)) {
+            std::memcpy(p, text.c_str(), bytes);
+            GlobalUnlock(mem);
+            ok = SetClipboardData(CF_UNICODETEXT, mem) != nullptr;
+        }
+        if (!ok)
+            GlobalFree(mem); // el sistema no se quedó con la memoria
+    }
+    CloseClipboard();
+    return ok;
+}
+
+} // namespace
+
+void AppController::rebuildDiagnostics()
+{
+    const auto &state = ui_->global<AppState>();
+    const bool onlyIncidents = state.get_diagnostics_incidents_only();
+    std::vector<Diagnostic> diags;
+    diags.reserve(log_.size());
+    for (const auto &e : log_) {
+        if (onlyIncidents && !e.incident)
+            continue;
+        diags.push_back(Diagnostic{ ss(e.level), ss(e.time), ss(e.message), ss(e.file), e.line, e.column, e.incident });
+    }
+    state.set_diagnostics(std::make_shared<slint::VectorModel<Diagnostic>>(diags));
+}
+
+void AppController::copySummary()
+{
+    const auto &st = ui_->global<AppState>();
+    size_t incidents = 0, errors = 0, warnings = 0;
+    for (const auto &e : log_) {
+        if (e.incident)
+            ++incidents;
+        if (e.level == "error")
+            ++errors;
+        else if (e.level == "warning")
+            ++warnings;
+    }
+
+    std::string text = "Resumen de Taraseo para reportar un problema\n";
+    text += "TaraseoApp " + std::string(st.get_app_version()) + "\n";
+    if (status_)
+        text += "Taraseo.dll activo: " + std::string(status_->activeDll()) + "\n";
+    text += "Registro: " + std::string(st.get_log_path()) + "\n";
+    text += "Incidentes: " + std::to_string(incidents) + "; errores: " + std::to_string(errors) +
+            "; advertencias: " + std::to_string(warnings) + "\n\n";
+    text += "Entradas recientes (las más nuevas primero):\n";
+    for (const auto &e : log_)
+        text += e.time + " [" + e.level + "] " + e.message + "\n";
+
+    if (!copyToClipboard(hwnd_, widen(anonymize(text)))) {
+        showToast("error", nsp::tr("Couldn't copy the summary"), nsp::tr("The clipboard is busy. Try again."));
+        return;
+    }
+    showToast("ok", nsp::tr("Summary copied"),
+              nsp::tr("Review it before you share it. It has no user name, but it has the log's messages."));
+}
+
 void AppController::openPath(const std::string &path)
 {
     if (path.empty())
@@ -855,6 +1101,81 @@ void AppController::saveWindowPlacement()
     p.height = int(size.height);
     bool minimized = hwnd_ && IsIconic(hwnd_);
     registry::app::savePlacement(p, p.maximized || minimized);
+}
+
+void AppController::uninstallTaraseo()
+{
+    auto findMsiProductCode = []() -> std::wstring {
+        const wchar_t *roots[] = {
+            L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall",
+            L"SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall",
+        };
+        for (HKEY hive : { HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER }) {
+            for (const wchar_t *base : roots) {
+                HKEY hKey = nullptr;
+                if (RegOpenKeyExW(hive, base, 0, KEY_READ, &hKey) != ERROR_SUCCESS)
+                    continue;
+                wchar_t sub[128];
+                for (DWORD i = 0;; ++i) {
+                    DWORD len = DWORD(std::size(sub));
+                    if (RegEnumKeyExW(hKey, i, sub, &len, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS)
+                        break;
+                    std::wstring keyName(sub, len);
+                    if (keyName.size() < 38 || keyName.front() != L'{' || keyName.back() != L'}')
+                        continue;
+                    std::wstring fullKey = std::wstring(base) + L"\\" + keyName;
+                    auto disp = registry::readString(hive, fullKey.c_str(), L"DisplayName");
+                    if (!disp)
+                        continue;
+                    std::wstring low = *disp;
+                    std::transform(low.begin(), low.end(), low.begin(), [](wchar_t c) { return wchar_t(std::towlower(c)); });
+                    if (low.find(L"taraseo") != std::wstring::npos) {
+                        RegCloseKey(hKey);
+                        return keyName;
+                    }
+                }
+                RegCloseKey(hKey);
+            }
+        }
+        return {};
+    };
+
+    const std::wstring productCode = findMsiProductCode();
+    if (!productCode.empty()) {
+        applog::info("Iniciando desinstalación MSI directa: " + narrow(productCode));
+        std::wstring args = L"/x " + productCode;
+        HINSTANCE r = ShellExecuteW(hwnd_, L"open", L"msiexec.exe", args.c_str(), nullptr, SW_SHOWNORMAL);
+        if (reinterpret_cast<INT_PTR>(r) <= 32) {
+            showToast("error", nsp::tr("Couldn't start uninstall"),
+                      nsp::tr("Windows Installer could not be started for Taraseo."));
+            return;
+        }
+        applog::sessionEnd();
+        slint::quit_event_loop();
+        return;
+    }
+
+    // Copia portable (sin registro MSI): anula el registro del menú contextual y abre la carpeta.
+    applog::info("Iniciando desinstalación de copia portable (anulando registro).");
+    const auto &st = ui_->global<AppState>().get_status();
+    const bool machineReg = st.loaded && st.machine_registered;
+    std::wstring exePath = cli_.exe().wstring();
+    if (exePath.empty()) {
+        wchar_t mod[MAX_PATH]{};
+        DWORD n = GetModuleFileNameW(nullptr, mod, MAX_PATH);
+        if (n > 0 && n < MAX_PATH)
+            exePath = (fs::path(std::wstring(mod, n)).parent_path() / L"Taraseo.exe").wstring();
+    }
+    const wchar_t *verb = machineReg ? L"runas" : L"open";
+    const wchar_t *args = machineReg ? L"-unregister -restart" : L"-unregister -user -restart";
+    ShellExecuteW(hwnd_, verb, exePath.c_str(), args, nullptr, SW_SHOWNORMAL);
+
+    fs::path dir = fs::path(exePath).parent_path();
+    if (!dir.empty())
+        ShellExecuteW(hwnd_, L"open", dir.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+
+    applog::sessionEnd();
+    slint::quit_event_loop();
 }
 
 void AppController::resetWindowPlacement()

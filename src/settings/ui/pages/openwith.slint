@@ -4,7 +4,7 @@ import { Tokens } from "../theme/tokens.slint";
 import { Icons } from "../theme/icons.slint";
 import { AppState } from "../types.slint";
 import { EditorState } from "../editor-types.slint";
-import { OpenWithState, OpenWithRow, OpenWithPreviewRow, OtherAppRow } from "../openwith-types.slint";
+import { OpenWithState, OpenWithRow, OpenWithPreviewRow, OtherAppRow, DriveChoiceRow } from "../openwith-types.slint";
 import { Banner } from "../components/banner.slint";
 import { PageHeader } from "../components/page-header.slint";
 import { ActionHeader } from "../components/action-header.slint";
@@ -657,6 +657,88 @@ export component OpenWithPage inherits PageFrame {
         kind: "error";
         title: @tr("Couldn't read the Open with items");
         text: OpenWithState.load-error;
+    }
+
+    if OpenWithState.multi-drive-prompt: Rectangle {
+        height: drive-prompt-body.preferred-height;
+        background: Tokens.layer;
+        border-radius: Tokens.radius-lg;
+        border-width: 1px;
+        border-color: Tokens.accent;
+        drive-prompt-body := VerticalLayout {
+            padding: Tokens.s4;
+            spacing: Tokens.s3;
+            Text {
+                text: @tr("Search for installed programs on your other drives?");
+                font-size: Tokens.heading;
+                font-weight: 600;
+                color: Tokens.text;
+                wrap: word-wrap;
+                min-height: self.preferred-height;
+            }
+            Text {
+                text: @tr("Taraseo can scan your other fixed drives to find installed programs (it only looks for programs; it never reads your documents). Allow?");
+                color: Tokens.text-2;
+                wrap: word-wrap;
+                min-height: self.preferred-height;
+            }
+            VerticalLayout {
+                spacing: Tokens.s1;
+                for d[i] in OpenWithState.multi-drive-list: CheckBox {
+                    text: d.label;
+                    checked: d.selected;
+                    enabled: !d.is-taraseo-drive;
+                    toggled => { OpenWithState.multi-drive-toggle(i, self.checked); }
+                }
+            }
+            HorizontalLayout {
+                spacing: Tokens.s2;
+                Button {
+                    text: @tr("Allow selected drives");
+                    primary: true;
+                    clicked => { OpenWithState.multi-drive-accept(); }
+                }
+                Button {
+                    text: @tr("Only Taraseo's drive");
+                    clicked => { OpenWithState.multi-drive-decline(); }
+                }
+            }
+        }
+    }
+
+    if OpenWithState.multi-drive-declined && !OpenWithState.multi-drive-prompt: Banner {
+        height: self.preferred-height;
+        kind: "info";
+        title: @tr("Only mapping Taraseo's drive");
+        text: @tr("Only the drive where Taraseo is installed is being mapped. Programs installed on other drives will not appear until you allow them.");
+        action-label: @tr("Ask again");
+        action => { OpenWithState.multi-drive-ask-again(); }
+    }
+
+    if OpenWithState.multi-drive-available && !OpenWithState.multi-drive-prompt: HorizontalLayout {
+        spacing: Tokens.s3;
+        Text {
+            text: OpenWithState.multi-drive-scanning
+                ? @tr("Scanning selected drives for installed programs…")
+                : OpenWithState.multi-drive-summary;
+            font-size: Tokens.caption + 1px;
+            color: Tokens.text-2;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            wrap: word-wrap;
+        }
+        if OpenWithState.multi-drive-scanning: Link {
+            text: @tr("Cancel");
+            activated => { OpenWithState.multi-drive-cancel(); }
+        }
+        if !OpenWithState.multi-drive-scanning: Link {
+            text: @tr("Refresh map now");
+            activated => { OpenWithState.multi-drive-refresh(); }
+        }
+        if !OpenWithState.multi-drive-scanning: Link {
+            text: @tr("Choose drives");
+            activated => { OpenWithState.multi-drive-ask-again(); }
+        }
     }
 
     SectionHead {

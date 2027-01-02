@@ -1082,6 +1082,251 @@ std::vector<App> discoverInstalledApps(const Env &env, const std::vector<App> &a
     return out;
 }
 
+std::vector<FixedDriveInfo> enumerateFixedDrives(wchar_t taraseoDriveLetter)
+{
+    std::vector<FixedDriveInfo> out;
+    wchar_t tLetter = taraseoDriveLetter ? wchar_t(std::towupper(taraseoDriveLetter)) : 0;
+    if (!tLetter) {
+        wchar_t mod[MAX_PATH]{};
+        if (GetModuleFileNameW(nullptr, mod, MAX_PATH) >= 2 && mod[1] == L':')
+            tLetter = wchar_t(std::towupper(mod[0]));
+    }
+    DWORD mask = GetLogicalDrives();
+    for (int i = 0; i < 26; ++i) {
+        if (!(mask & (1u << i)))
+            continue;
+        wchar_t letter = wchar_t(L'A' + i);
+        wchar_t root[4] = { letter, L':', L'\\', L'\0' };
+        if (GetDriveTypeW(root) != DRIVE_FIXED)
+            continue;
+        out.push_back(FixedDriveInfo{ letter, root, letter == tLetter });
+    }
+    return out;
+}
+
+namespace {
+
+bool isSkippedAppFolder(const std::wstring &nameLower)
+{
+    return nameLower == L"windowsapps" || nameLower == L"windows" || nameLower == L"$recycle.bin" ||
+           nameLower == L"system volume information" || nameLower == L"common files" ||
+           nameLower == L"uninstall" || nameLower == L"installshield installation information";
+}
+
+bool isIgnoredExeFilename(const std::wstring &nameLower)
+{
+    return nameLower.find(L"unins") != std::wstring::npos || nameLower.find(L"setup") != std::wstring::npos ||
+           nameLower.find(L"install") != std::wstring::npos || nameLower.find(L"update") != std::wstring::npos ||
+           nameLower.find(L"crash") != std::wstring::npos || nameLower.find(L"helper") != std::wstring::npos ||
+           nameLower == L"elevation_service.exe" || nameLower == L"notification_helper.exe";
+}
+
+void scanProgramFolder(const std::wstring &folder, int depth, std::atomic_bool *cancel,
+                       std::vector<std::pair<std::string, std::string>> &found)
+{
+    if (depth < 0 || (cancel && cancel->load(std::memory_order_relaxed)))
+        return;
+    WIN32_FIND_DATAW fd{};
+    HANDLE h = FindFirstFileExW((folder + L"\\*").c_str(), FindExInfoBasic, &fd, FindExSearchNameMatch, nullptr, 0);
+    if (h == INVALID_HANDLE_VALUE)
+        return;
+    std::vector<std::wstring> subdirs;
+    do {
+        if (cancel && cancel->load(std::memory_order_relaxed))
+            break;
+        std::wstring name = fd.cFileName;
+        if (name == L"." || name == L"..")
+            continue;
+        std::wstring low = lowerW(name);
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+            if (depth > 0 && !isSkippedAppFolder(low))
+                subdirs.push_back(folder + L"\\" + name);
+        } else if (low.size() > 4 && low.ends_with(L".exe") && !isIgnoredExeFilename(low)) {
+            std::wstring full = folder + L"\\" + name;
+            std::string friendly = exeFriendlyName(full);
+            if (!friendly.empty())
+                found.emplace_back(nss::narrow(full), std::move(friendly));
+        }
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+    for (const auto &sub : subdirs) {
+        if (cancel && cancel->load(std::memory_order_relaxed))
+            break;
+        scanProgramFolder(sub, depth - 1, cancel, found);
+    }
+}
+
+void scanUninstallForDrive(wchar_t driveUpper, std::vector<std::pair<std::string, std::string>> &found)
+{
+    const wchar_t *uninstallKeys[] = {
+        L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall",
+        L"SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall",
+    };
+    for (HKEY hive : { HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER }) {
+        for (const wchar_t *sub : uninstallKeys) {
+            HKEY hKey = nullptr;
+            if (RegOpenKeyExW(hive, sub, 0, KEY_READ, &hKey) != ERROR_SUCCESS)
+                continue;
+            wchar_t child[256];
+            for (DWORD i = 0;; ++i) {
+                DWORD len = DWORD(std::size(child));
+                if (RegEnumKeyExW(hKey, i, child, &len, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS)
+                    break;
+                std::wstring itemKey = std::wstring(sub) + L"\\" + child;
+                std::wstring dispName = readRegString(hive, itemKey, L"DisplayName");
+                std::wstring dispIcon = readRegString(hive, itemKey, L"DisplayIcon");
+                std::wstring exe;
+                if (!dispIcon.empty()) {
+                    auto comma = dispIcon.find(L',');
+                    std::wstring p = comma == std::wstring::npos ? dispIcon : dispIcon.substr(0, comma);
+                    if (p.size() >= 2 && p.front() == L'"' && p.back() == L'"')
+                        p = p.substr(1, p.size() - 2);
+                    if (p.size() >= 6 && wchar_t(std::towupper(p[0])) == driveUpper && p[1] == L':' &&
+                        lowerW(p).ends_with(L".exe") && fileExists(p)) {
+                        exe = p;
+                    }
+                }
+                if (!exe.empty()) {
+                    std::string friendly = dispName.empty() ? exeFriendlyName(exe) : nss::narrow(dispName);
+                    if (!friendly.empty())
+                        found.emplace_back(nss::narrow(exe), std::move(friendly));
+                }
+            }
+            RegCloseKey(hKey);
+        }
+    }
+}
+
+} // namespace
+
+std::vector<App> discoverAppsOnDrives(const Env &env, const std::vector<App> &alreadyFound,
+                                      const MultiDriveOptions &opts)
+{
+    std::set<std::string> knownExes;
+    std::set<std::string> usedIds;
+    for (const auto &a : alreadyFound) {
+        if (!a.id.empty())
+            usedIds.insert(nss::toLower(a.id));
+        if (!a.exe.empty())
+            knownExes.insert(nss::toLower(a.exe));
+    }
+    const std::string windirLower = nss::toLower(nss::narrow(env.windir));
+
+    std::vector<std::pair<std::string, std::string>> discovered;
+    for (wchar_t rawLetter : opts.allowedDrives) {
+        if (opts.cancel && opts.cancel->load(std::memory_order_relaxed))
+            break;
+        wchar_t letter = wchar_t(std::towupper(rawLetter));
+        if (letter < L'A' || letter > L'Z')
+            continue;
+
+        struct DriveScanCtx
+        {
+            wchar_t letter = 0;
+            std::atomic_bool *cancel = nullptr;
+            std::vector<std::pair<std::string, std::string>> results;
+            HANDLE done = nullptr;
+            LONG refs = 2;
+            void release() noexcept
+            {
+                if (InterlockedDecrement(&refs) == 0) {
+                    if (done)
+                        CloseHandle(done);
+                    delete this;
+                }
+            }
+        };
+
+        auto *ctx = new (std::nothrow) DriveScanCtx();
+        if (!ctx)
+            continue;
+        ctx->letter = letter;
+        ctx->cancel = opts.cancel;
+        ctx->done = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        if (!ctx->done) {
+            delete ctx;
+            continue;
+        }
+
+        HANDLE thread = CreateThread(nullptr, 0, [](LPVOID param) -> DWORD {
+            auto *c = static_cast<DriveScanCtx *>(param);
+            std::wstring root;
+            root.push_back(c->letter);
+            root += L":\\";
+            const wchar_t *typicalDirs[] = {
+                L"Program Files", L"Program Files (x86)", L"Programas", L"Programs",
+                L"Apps", L"Portable", L"Tools", L"Herramientas",
+            };
+            for (const wchar_t *dir : typicalDirs) {
+                if (c->cancel && c->cancel->load(std::memory_order_relaxed))
+                    break;
+                std::wstring full = root + dir;
+                DWORD attr = GetFileAttributesW(full.c_str());
+                if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY))
+                    scanProgramFolder(full, 1, c->cancel, c->results);
+            }
+            if (!(c->cancel && c->cancel->load(std::memory_order_relaxed)))
+                scanUninstallForDrive(c->letter, c->results);
+            SetEvent(c->done);
+            c->release();
+            return 0;
+        }, ctx, 0, nullptr);
+
+        if (thread) {
+            CloseHandle(thread);
+            DWORD wait = WaitForSingleObject(ctx->done, opts.perDriveTimeoutMs ? opts.perDriveTimeoutMs : 2000);
+            if (wait == WAIT_OBJECT_0) {
+                for (auto &item : ctx->results)
+                    discovered.push_back(std::move(item));
+            } else if (opts.timedOutDrives) {
+                opts.timedOutDrives->push_back(letter);
+            }
+            ctx->release();
+        } else {
+            ctx->release();
+            ctx->release();
+        }
+    }
+
+    std::vector<App> out;
+    for (auto &[exe, name] : discovered) {
+        std::string key = nss::toLower(exe);
+        if (knownExes.count(key) || isIgnoredSystemExe(key, windirLower))
+            continue;
+        if (key.find("\\windowsapps\\") != std::string::npos)
+            continue;
+        knownExes.insert(key);
+
+        std::string base = "app-";
+        for (char ch : name) {
+            if (std::isalnum(static_cast<unsigned char>(ch)))
+                base += char(std::tolower(static_cast<unsigned char>(ch)));
+            else if (ch == ' ' || ch == '-' || ch == '_')
+                base += '-';
+        }
+        if (base == "app-")
+            base = "app-drive";
+        std::string id = base;
+        for (int n = 2; usedIds.count(id); ++n)
+            id = base + "-" + std::to_string(n);
+        usedIds.insert(id);
+
+        App a;
+        a.id = std::move(id);
+        a.name = std::move(name);
+        a.exe = std::move(exe);
+        a.args = "{path}";
+        a.scope = Scope::Files;
+        a.enabled = false;
+        out.push_back(std::move(a));
+    }
+
+    std::sort(out.begin(), out.end(), [](const App &a, const App &b) {
+        return nss::toLower(a.name) < nss::toLower(b.name);
+    });
+    return out;
+}
+
 Model merge(const std::optional<Model> &saved, const std::vector<App> &detected)
 {
     Model m;

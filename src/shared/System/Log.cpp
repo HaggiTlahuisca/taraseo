@@ -51,7 +51,30 @@ namespace Taraseo
 		return true;
 	}
 
-	string Logger::ResolvePath(const string &module_path, bool create_dir)
+	// A full log moves to "<name>.log.1" (one previous copy is kept) before the next message
+// is written. Every process that logs here opens the file with FILE_SHARE_DELETE, so the
+// rename works while others hold it; their last lines land in the copy. Called with the
+// write lock held and no handle open (each write closes its handle).
+static void RotateIfFull(const string &log)
+{
+	constexpr LONGLONG max_bytes = 1024 * 1024;
+	auto h = ::CreateFileW(log.c_str(), FILE_READ_ATTRIBUTES,
+						   FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+						   nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+	if(h == INVALID_HANDLE_VALUE)
+		return;
+	LARGE_INTEGER size{};
+	const BOOL sized = ::GetFileSizeEx(h, &size);
+	::CloseHandle(h);
+	if(sized && size.QuadPart >= max_bytes)
+	{
+		string old = log;
+		old.append(L".1");
+		::MoveFileExW(log.c_str(), old.c_str(), MOVEFILE_REPLACE_EXISTING);
+	}
+}
+
+string Logger::ResolvePath(const string &module_path, bool create_dir)
 	{
 		string path = module_path;
 		auto len = path.length();
@@ -194,6 +217,7 @@ namespace Taraseo
 
 		// Waiting for output access; the file is opened under the same lock.
 		std::lock_guard<std::mutex> lock(mutex);
+		if(hFile == INVALID_HANDLE_VALUE) RotateIfFull(path());
 		if(!open_locked(CREATE_NEW)) return result;
 		string msg;
 

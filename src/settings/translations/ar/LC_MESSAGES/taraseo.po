@@ -6470,3 +6470,6 @@ msgstr "استعادة الإصدارات السابقة"
 
 #~ msgid "The Windows items you hid, renamed or moved on the Menu map page."
 #~ msgstr "عناصر Windows التي أخفيتها أو أعدت تسميتها أو نقلتها في صفحة خريطة القوائم."
+
+msgid "Forward"
+msgstr "إلى الأمام"

@@ -25,7 +25,7 @@ menu(where=sel.count>0 type='file|dir|drive|namespace|back' mode="multiple" titl
 		cmd args='/K takeown /f "@sel.path" @if(sel.type==1,null,"/r /d y") && icacls "@sel.path" /grant *S-1-5-32-544:F "@user.name":F @if(sel.type==1,"/c /l","/t /c /l /q") && icacls "@sel.path" /setowner "@user.name" @if(sel.type==1,"/c /l","/t /c /l /q")')
 	separator
 
-	menu(type='file|dir|back.dir' mode="single" title=loc.attributes image=icon.properties)
+	menu(type='file|dir|back.dir' mode="single" where=sel.type!=type.remote title=loc.attributes image=icon.properties)
 	{
 		$atrr = io.attributes(sel.path)
 		item(title=loc.hidden checked=io.attribute.hidden(atrr)

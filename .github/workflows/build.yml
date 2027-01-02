@@ -11,12 +11,13 @@ name: Build
 on:
   push:
     branches: [ "main" ]
+    tags: [ "v*" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-${{ github.event_name }}-${{ github.ref }}
@@ -73,7 +74,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: taraseo-app-x64
-          path: src/bin/TaraseoApp.exe
+          path: packages/TaraseoApp.exe
           if-no-files-found: error
 
   core:
@@ -108,7 +109,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: taraseo-app-x64
-          path: src/bin
+          path: packages
 
       - name: Build 32-bit DLL (taraseo.x86.dll)
         if: matrix.platform == 'x64'
@@ -140,6 +141,8 @@ jobs:
           name: taraseo-${{ matrix.platform }}
           path: |
             ${{ env.BIN_PATH }}\*
+            ${{ env.PACKAGES_PATH }}\Taraseo.exe
+            ${{ env.PACKAGES_PATH }}\TaraseoApp.exe
             !${{ env.BIN_PATH }}\*.lib
             !${{ env.BIN_PATH }}\*.exp
             !${{ env.BIN_PATH }}\*.wixpdb
@@ -150,3 +153,82 @@ jobs:
           compression-level: 6
           overwrite: false
           include-hidden-files: false
+
+  release:
+    name: Publish GitHub Release
+    needs: core
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Read version from Resource.h
+        id: ver
+        run: |
+          major=$(grep -E '#define[[:space:]]+VERSION_MAJOR[[:space:]]+[0-9]+' src/shared/Resource.h | awk '{print $3}')
+          minor=$(grep -E '#define[[:space:]]+VERSION_MINOR[[:space:]]+[0-9]+' src/shared/Resource.h | awk '{print $3}')
+          build=$(grep -E '#define[[:space:]]+VERSION_BUILD[[:space:]]+[0-9]+' src/shared/Resource.h | awk '{print $3}')
+          version="${major}.${minor}.${build}"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            tag="${GITHUB_REF#refs/tags/}"
+          else
+            tag="v${version}"
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+
+      - name: Download MSI and portable ZIP artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          pattern: taraseo-@(msi|portable)-*
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        working-directory: release-assets
+        run: |
+          ls -la
+          sha256sum *.msi *.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Generate release notes body
+        run: |
+          ver="${{ steps.ver.outputs.version }}"
+          cat <<EOF > release-body.md
+          ## Taraseo v${ver}
+
+          Actualización de **Taraseo**, administrador y extensor nativo del menú contextual del Explorador de archivos de Windows, escrito en C++ nativo y con español (\`es-MX.nss\`) como idioma predeterminado.
+
+          ### Novedades principales
+
+          - **Botones de navegación Atrás y Adelante en \`TaraseoApp\`:** barra de navegación en todas las páginas, atajos \`Alt+Izquierda\` y \`Alt+Derecha\`, botones laterales del ratón y confirmación antes de salir con cambios sin guardar.
+          - **Registro de incidentes más detallado:** \`taraseo.log\` registra menús lentos, unidades sin respuesta y cierres inesperados del Explorador o de la aplicación, con botón para abrir la carpeta del registro y minivolcado local opcional con consentimiento.
+          - **Mapeo de programas en discos adicionales:** en **Abrir con**, si existen varios discos fijos, Taraseo solicita permiso explícito para explorar las unidades elegidas, con tiempo límite por unidad para no bloquear discos en reposo.
+          - **Protección de terceros, rendimiento, accesos sin UAC y desinstalación directa:** identificación de aplicaciones empaquetadas (como Quick Share), consultas de unidad acotadas en tiempo, reparación de accesos sin UAC desde THA y opción para desinstalar Taraseo directamente desde **Preferencias**.
+
+          ### Descargas y verificación
+
+          Elige el paquete según la arquitectura de tu equipo:
+
+          | Arquitectura | Instalador (MSI) | Versión portable (ZIP) |
+          | --- | --- | --- |
+          | **x64** (64 bits) | \`Taraseo-${ver}-x64.msi\` | \`Taraseo-${ver}-x64-portable.zip\` |
+          | **ARM64** | \`Taraseo-${ver}-arm64.msi\` | \`Taraseo-${ver}-arm64-portable.zip\` |
+          | **x86** (32 bits) | \`Taraseo-${ver}-x86.msi\` | \`Taraseo-${ver}-x86-portable.zip\` |
+
+          Puedes verificar la integridad de cada archivo con \`SHA256SUMS.txt\`.
+          EOF
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: Taraseo v${{ steps.ver.outputs.version }}
+          body_path: release-body.md
+          make_latest: true
+          files: |
+            release-assets/*.msi
+            release-assets/*.zip
+            release-assets/SHA256SUMS.txt

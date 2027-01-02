@@ -60,6 +60,14 @@ export struct OtherAppRow {
     has-icon: bool,
 }
 
+// One fixed drive detected for optional multi-drive app mapping (Stage 7).
+export struct DriveChoiceRow {
+    letter: string,            // "C:", "D:"
+    label: string,             // "C:\\ (disco de Taraseo)" or "D:\\"
+    selected: bool,
+    is-taraseo-drive: bool,
+}
+
 export global OpenWithState {
     in property <bool> loaded;
     in property <string> load-error;
@@ -117,6 +125,14 @@ export global OpenWithState {
     in property <bool> dirty;
     in property <bool> saving;
 
+    // Multi-drive app mapping with explicit consent (Stage 7)
+    in property <bool> multi-drive-available: false;
+    in property <bool> multi-drive-prompt: false;
+    in property <bool> multi-drive-declined: false;
+    in property <bool> multi-drive-scanning: false;
+    in property <string> multi-drive-summary;
+    in property <[DriveChoiceRow]> multi-drive-list;
+
     callback activated();
     callback select(index: int);
     callback toggle(index: int, on: bool);
@@ -139,4 +155,10 @@ export global OpenWithState {
     callback other-toggle(index: int, shown: bool);
     callback hide-leftovers();
     callback other-title(index: int, title: string);
+    callback multi-drive-toggle(index: int, selected: bool);
+    callback multi-drive-accept();
+    callback multi-drive-decline();
+    callback multi-drive-ask-again();
+    callback multi-drive-refresh();
+    callback multi-drive-cancel();
 }

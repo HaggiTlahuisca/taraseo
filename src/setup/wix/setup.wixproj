@@ -4,7 +4,7 @@
     <SuppressIces>ICE61;ICE40</SuppressIces>
     <OutputType>Package</OutputType>
     <OutputPath>..\..\..\packages\</OutputPath>
-    <TargetName>Taraseo-1.0.0-$(Platform.ToLower().Replace('win32', 'x86'))</TargetName>
+    <TargetName>Taraseo-1.0.1-$(Platform.ToLower().Replace('win32', 'x86'))</TargetName>
   </PropertyGroup>
 
   <!--
@@ -20,6 +20,7 @@
     Override the location with -p:AppExe=<path to TaraseoApp.exe>.
   -->
   <PropertyGroup>
+    <AppExe Condition="'$(AppExe)' == '' and Exists('$(MSBuildThisFileDirectory)..\..\..\packages\TaraseoApp.exe')">$(MSBuildThisFileDirectory)..\..\..\packages\TaraseoApp.exe</AppExe>
     <AppExe Condition="'$(AppExe)' == ''">$(MSBuildThisFileDirectory)..\..\bin\TaraseoApp.exe</AppExe>
     <AppPlatform Condition="'$(Platform)' == 'x64' or '$(Platform)' == 'ARM64'">true</AppPlatform>
     <IncludeApp Condition="'$(AppPlatform)' == 'true' and Exists('$(AppExe)')">true</IncludeApp>

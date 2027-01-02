@@ -16,6 +16,7 @@ struct LogEntry
     std::string file;    // from the quoted path in parser messages, if any
     int line = 0;
     int column = 0;
+    bool incident = false; // the message starts with "[incidente]" (AppLog.h, Etapa 6)
 };
 
 namespace logreader {

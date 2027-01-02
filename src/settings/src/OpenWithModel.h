@@ -29,6 +29,7 @@
 #include "nss/OverridesWriter.h"
 #include "nss/Text.h"
 
+#include <atomic>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -165,6 +166,30 @@ std::vector<App> detectAll(const Env &env);
 // already in `alreadyFound` are skipped. Returned apps start disabled so the
 // user chooses which ones to add to the menu.
 std::vector<App> discoverInstalledApps(const Env &env, const std::vector<App> &alreadyFound);
+
+// Fixed drive metadata for optional multi-drive app mapping (Stage 7).
+struct FixedDriveInfo
+{
+    wchar_t letter = 0;         // 'C', 'D', ...
+    std::wstring root;          // L"C:\\"
+    bool isTaraseoDrive = false;
+};
+
+// Enumerates local DRIVE_FIXED volumes without touching remote/removable drives.
+std::vector<FixedDriveInfo> enumerateFixedDrives(wchar_t taraseoDriveLetter = 0);
+
+struct MultiDriveOptions
+{
+    std::vector<wchar_t> allowedDrives; // uppercase drive letters approved by the user
+    uint32_t perDriveTimeoutMs = 2000;
+    std::atomic_bool *cancel = nullptr;
+    std::vector<wchar_t> *timedOutDrives = nullptr;
+};
+
+// Bounded scan of typical program folders and Uninstall/App Paths entries pointing
+// to `opts.allowedDrives`. Each drive runs with a time limit so sleeping HDDs never hang.
+std::vector<App> discoverAppsOnDrives(const Env &env, const std::vector<App> &alreadyFound,
+                                      const MultiDriveOptions &opts);
 
 // A PATH lookup like where.exe: the first folder with `name` (PATHEXT is tried
 // when `name` has no extension). "" when not found.

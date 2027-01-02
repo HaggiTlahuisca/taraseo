@@ -1440,6 +1440,38 @@ msgstr "No se encontró Taraseo.log junto al taraseo.dll activo."
 msgid "No errors or warnings in shell.log."
 msgstr "Sin errores ni advertencias en Taraseo.log."
 
+#: ui/pages/home.slint
+msgid "Show all"
+msgstr "Mostrar todo"
+
+#: ui/pages/home.slint
+msgid "Incidents only"
+msgstr "Solo incidentes"
+
+#: ui/pages/home.slint
+msgid "Copy summary for reporting"
+msgstr "Copiar resumen para reportar"
+
+#: ui/pages/home.slint
+msgid "No incidents in the log."
+msgstr "No hay incidentes en el registro."
+
+#: src/AppController.cpp
+msgid "Couldn't copy the summary"
+msgstr "No se pudo copiar el resumen"
+
+#: src/AppController.cpp
+msgid "The clipboard is busy. Try again."
+msgstr "El portapapeles está ocupado. Inténtalo de nuevo."
+
+#: src/AppController.cpp
+msgid "Summary copied"
+msgstr "Resumen copiado"
+
+#: src/AppController.cpp
+msgid "Review it before you share it. It has no user name, but it has the log's messages."
+msgstr "Revísalo antes de compartirlo. No incluye tu nombre de usuario, pero sí los mensajes del registro."
+
 #: ui/pages/home.slint:397
 msgid "Run first-time setup again"
 msgstr "Ejecutar de nuevo la configuración inicial"
@@ -2100,9 +2132,13 @@ msgstr "Haz esto una vez después de habilitar Taraseo. Los cambios de tema se v
 msgid "Skip setup"
 msgstr "Omitir configuración"
 
-#: ui/pages/onboarding.slint:375
+#: ui/app.slint:159 ui/pages/onboarding.slint:375
 msgid "Back"
 msgstr "Atrás"
+
+#: ui/app.slint:167
+msgid "Forward"
+msgstr "Adelante"
 
 #: ui/pages/onboarding.slint:380
 msgid "Next"
@@ -6263,3 +6299,123 @@ msgstr "Restaurar versiones anteriores"
 
 #~ msgid "SHA256SUMS.txt is not served from this project's releases."
 #~ msgstr "SHA256SUMS.txt no se sirve desde las versiones de este proyecto."
+
+msgid "· newest first, from taraseo.log"
+msgstr "· más recientes primero, desde taraseo.log"
+
+msgid "Open taraseo.log"
+msgstr "Abrir taraseo.log"
+
+msgid "Open log folder"
+msgstr "Abrir carpeta del registro"
+
+msgid "No taraseo.log found next to the active taraseo.dll."
+msgstr "No se encontró taraseo.log junto a taraseo.dll."
+
+msgid "No errors or warnings in taraseo.log."
+msgstr "No hay errores ni advertencias en taraseo.log."
+
+msgid "Local crash minidump: enabled (click to disable)"
+msgstr "Minivolcado local ante cierres inesperados: activado (clic para desactivar)"
+
+msgid "Local crash minidump: disabled (click to allow)"
+msgstr "Minivolcado local ante cierres inesperados: desactivado (clic para permitir)"
+
+msgid "Leave this page with unsaved changes?"
+msgstr "¿Salir de esta página con cambios sin guardar?"
+
+msgid "There are unsaved changes on this page. If you go back or forward now, they may remain unsaved until you save or discard them."
+msgstr "Hay cambios sin guardar en esta página. Si retrocedes o avanzas ahora, permanecerán sin guardar hasta que los guardes o descartes."
+
+msgid "Continue"
+msgstr "Continuar"
+
+msgid "Navigation shortcuts"
+msgstr "Atajos de navegación"
+
+msgid "In TaraseoApp you can move through visited pages with Alt+Left (Back), Alt+Right (Forward), or the side Back/Forward buttons on your mouse."
+msgstr "En TaraseoApp puedes moverte por las páginas visitadas con Alt+Izquierda (Atrás), Alt+Derecha (Adelante) o los botones laterales del ratón."
+
+msgid "Search for installed programs on your other drives?"
+msgstr "¿Buscar programas instalados en tus otros discos?"
+
+msgid "Taraseo can scan your other fixed drives to find installed programs (it only looks for programs; it never reads your documents). Allow?"
+msgstr "Taraseo puede revisar tus otros discos duros para encontrar programas instalados (solo busca programas; no lee tus documentos). ¿Permitir?"
+
+msgid "Allow selected drives"
+msgstr "Permitir discos seleccionados"
+
+msgid "Only Taraseo's drive"
+msgstr "Solo el disco de Taraseo"
+
+msgid "Only mapping Taraseo's drive"
+msgstr "Solo se mapea el disco de Taraseo"
+
+msgid "Only the drive where Taraseo is installed is being mapped. Programs installed on other drives will not appear until you allow them."
+msgstr "Solo se mapea el disco donde está instalado Taraseo. Los programas instalados en otros discos no aparecerán hasta que lo permitas."
+
+msgid "Ask again"
+msgstr "Volver a preguntar"
+
+msgid "Scanning selected drives for installed programs…"
+msgstr "Buscando programas instalados en los discos seleccionados…"
+
+msgid "Refresh map now"
+msgstr "Actualizar mapa ahora"
+
+msgid "Choose drives"
+msgstr "Elegir discos"
+
+msgid "Back and Forward navigation buttons"
+msgstr "Botones de navegación Atrás y Adelante"
+
+msgid "Move between visited pages with the new Back and Forward buttons, Alt+Left / Alt+Right, or your mouse side buttons, with a prompt before leaving unsaved changes."
+msgstr "Muévete entre las páginas visitadas con los nuevos botones Atrás y Adelante, con Alt+Izquierda / Alt+Derecha o con los botones laterales del ratón, con aviso antes de salir si hay cambios sin guardar."
+
+msgid "More detailed incident log"
+msgstr "Registro de incidentes más detallado"
+
+msgid "taraseo.log now records slow menus, unresponsive drives, unexpected Explorer or app exits, and includes a button to open the log folder plus an opt-in local crash minidump."
+msgstr "taraseo.log ahora registra menús lentos, unidades sin respuesta y cierres inesperados del Explorador o de la aplicación, e incluye un botón para abrir la carpeta del registro y un minivolcado local opcional."
+
+msgid "Open Home"
+msgstr "Abrir Inicio"
+
+msgid "Program mapping across additional drives"
+msgstr "Mapeo de programas en discos adicionales"
+
+msgid "On PCs with multiple fixed drives, Open with asks for your permission to scan installed programs on the drives you choose, with per-drive timeouts so sleeping disks never freeze the app."
+msgstr "En equipos con varios discos fijos, Abrir con solicita tu permiso para buscar programas instalados en las unidades que elijas, con tiempo límite por unidad para que los discos en reposo no bloqueen la aplicación."
+
+msgid "Open Open with"
+msgstr "Abrir «Abrir con»"
+
+msgid "Third-party protection, UAC shortcuts, and direct uninstall"
+msgstr "Protección de terceros, accesos sin UAC y desinstalación directa"
+
+msgid "Packaged apps like Quick Share are identified and protected by default, UAC-free shortcuts can be reapplied from THA, and you can now uninstall Taraseo directly from Preferences."
+msgstr "Las aplicaciones empaquetadas como Quick Share se identifican y protegen de forma predeterminada, los accesos sin UAC se pueden reaplicar desde THA y ahora puedes desinstalar Taraseo directamente desde Preferencias."
+
+msgid "Uninstall Taraseo"
+msgstr "Desinstalar Taraseo"
+
+msgid "Uninstalls Taraseo directly from here without opening Windows Settings. MSI installations start Windows Installer's uninstaller; portable copies unregister the context menu and open the folder so you can remove the files."
+msgstr "Desinstala Taraseo directamente desde aquí sin abrir la Configuración de Windows. Las instalaciones MSI inician el desinstalador de Windows Installer; las copias portables anulan el registro del menú contextual y abren la carpeta para que puedas eliminar los archivos."
+
+msgid "Uninstall Taraseo…"
+msgstr "Desinstalar Taraseo…"
+
+msgid "Uninstall Taraseo?"
+msgstr "¿Desinstalar Taraseo?"
+
+msgid "TaraseoApp will close and the uninstallation of Taraseo will begin immediately."
+msgstr "TaraseoApp se cerrará y comenzará de inmediato la desinstalación de Taraseo."
+
+msgid "Uninstall"
+msgstr "Desinstalar"
+
+msgid "Couldn't start uninstall"
+msgstr "No se pudo iniciar la desinstalación"
+
+msgid "Windows Installer could not be started for Taraseo."
+msgstr "No se pudo iniciar Windows Installer para Taraseo."

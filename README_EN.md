@@ -60,6 +60,10 @@
 - **Taraseo Administration Tools (THA) & privacy/system tweaks:** in addition to context menu management, `TaraseoApp` includes a dedicated section with optional privacy, telemetry, AI, performance, network, services, interface, and notification tweaks (automatically creating a system restore point on the first risky change and prompting on subsequent ones). The right-click menu (`imports\tha.nss`) stays clean with only quick essentials: unified Terminal, God Mode, Task Manager, session/power controls, and UAC bypass shortcuts.
 - **Broad Windows compatibility:** works from Windows 7 through Windows 11 (including Canary/Dev builds).
 - **Flexible per-user or per-machine setup:** supports machine-wide registration (`HKLM`) or non-admin per-user registration (`HKCU` via `-user`), with editable configuration in `%APPDATA%\Taraseo`.
+- **Reversible native-menu customization and third-party protection:** `imports\modify.nss` supports switching between the default unified profile (`$taraseo_keep_native = 0`) and keeping Windows/third-party entries (`$taraseo_keep_native = 1`), protects third-party handlers (such as Quick Share), and supports custom exceptions via `$taraseo_never_hide`.
+- **UAC-free shortcuts and automatic repair:** THA creates `SinUAC_*` scheduled tasks using Taraseo's own windowless launcher (`Taraseo.exe -run-uac <task>`), updates all `.lnk` shortcuts for the program (Start Menu, desktop, taskbar, Quick Launch, and Send To), and can repair/migrate them from **THA → Reapply UAC-free shortcuts**.
+- **Multi-drive app discovery with explicit consent:** on the **Open with** page, when multiple fixed drives are present, TaraseoApp asks for explicit permission to scan standard program folders on selected drives (with per-drive timeouts so sleeping HDDs never freeze the UI).
+- **Session navigation history in TaraseoApp:** **Back** and **Forward** buttons across all pages, `Alt+Left` / `Alt+Right` shortcuts, mouse side buttons, and unsaved-changes confirmation.
 
 ---
 
@@ -115,6 +119,20 @@ Taraseo.exe -?
 ### Changing the language
 Taraseo ships with `imports\lang\es-MX.nss` as its base default language (always loaded first as fallback) and automatically checks `imports\lang\` for a file matching the system locale. To pin a language manually, edit `taraseo.nss` in your configuration folder and add or uncomment `import lang 'imports/lang/<locale>.nss'`.
 
+### Log and how to report a problem
+Taraseo writes a local log, `taraseo.log`, next to its files. If that folder is not writable (for example, in `Program Files`), it writes to `%LOCALAPPDATA%\Taraseo` instead. To view it, open TaraseoApp, go to the **Home** page and check the **Diagnostics** section; the **Incidents only** link shows only the events worth reporting, such as an unexpected crash, an abnormal end of the previous session, or a failure to save the configuration.
+
+To report a problem:
+1. Open **Diagnostics** on the Home page.
+2. Click **Copy summary for reporting**. The summary includes the version, the log path, and the recent entries. Your user profile folder appears as `%USERPROFILE%` and your user name as "usuario".
+3. Review the text before sharing it, then paste it into your report.
+
+Details:
+- The log is **local**. Taraseo does not send data to any server and includes no telemetry.
+- When `taraseo.log` reaches 1 MB, its previous contents move to `taraseo.log.1` and the log starts again.
+- While TaraseoApp is open, `%APPDATA%\Taraseo\sesion-en-curso.txt` exists and is deleted when the app closes. If it is still there at startup, the log reports an "abnormal end of the previous session". Do not delete that file while the app is open.
+- Some Windows-level crashes do not go through TaraseoApp's exception handler (for example, the fast-fail exception `0xc0000409`). Those appear only as an abnormal end at the next startup.
+
 ---
 
 ## Developer guide
@@ -146,6 +164,27 @@ cd taraseo
 ```
 
 The steps below refer to this `taraseo` directory (containing `README.md`, `LICENSE`, `ADDITIONAL_TERMS.md`, `scripts/`, and `src/`) as the **repository root**.
+
+---
+
+### Quick option: build everything in one step (`scripts\compilar-todo.ps1`)
+
+If you prefer not to run each step manually or switch directories, run the all-in-one script from the **repository root** (it automatically loads the Visual Studio 2022 developer environment if not launched from Developer PowerShell):
+
+```powershell
+# Build everything for x64: TaraseoApp.exe, taraseo.x86.dll, core, MSI, portable ZIP, and SHA256SUMS.txt
+.\scripts\compilar-todo.ps1
+
+# Build all three architectures (x64, x86, and ARM64)
+.\scripts\compilar-todo.ps1 -Arch all
+
+# Rebuild only the native core and packages without rebuilding TaraseoApp.exe
+.\scripts\compilar-todo.ps1 -SkipApp
+```
+
+All executables (`Taraseo.exe`, `TaraseoApp.exe`), MSI installers, portable ZIP packages, and `SHA256SUMS.txt` are written directly to `packages\` without duplicating executables in `src\bin\`.
+
+If you prefer building each component separately, you can continue using the step-by-step instructions below.
 
 ---
 

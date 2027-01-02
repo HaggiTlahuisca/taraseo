@@ -54,6 +54,7 @@ bool parseLine(const std::string &line, LogEntry &out)
     std::erase_if(out.message, [](char c) { return uint8_t(c) < 0x20; });
     while (!out.message.empty() && out.message.back() == ' ')
         out.message.pop_back();
+    out.incident = out.message.rfind("[incidente]", 0) == 0;
     std::smatch p;
     if (std::regex_search(out.message, p, position)) {
         out.line = std::stoi(p[1].str());

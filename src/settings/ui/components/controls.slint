@@ -8,6 +8,7 @@ export component AppButton inherits Rectangle {
     in property <length> icon-size: 16px;
     in property <bool> colorize-icon;   // monochrome icons take the text colour
     in property <bool> icon-after;      // the icon after the text (an arrow)
+    in property <angle> icon-rotation: 0deg; // gira el icono (Atrás usa la flecha derecha girada)
     in property <bool> primary;
     in property <bool> enabled: true;
     callback clicked;
@@ -46,6 +47,7 @@ export component AppButton inherits Rectangle {
                 width: root.icon-size;
                 height: root.icon-size;
                 colorize: root.colorize-icon ? root.fg : transparent;
+                transform-rotation: root.icon-rotation;
             }
         }
         if root.text != "": Text {
@@ -62,6 +64,7 @@ export component AppButton inherits Rectangle {
                 width: root.icon-size;
                 height: root.icon-size;
                 colorize: root.colorize-icon ? root.fg : transparent;
+                transform-rotation: root.icon-rotation;
             }
         }
     }

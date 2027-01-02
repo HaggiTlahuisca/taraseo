@@ -6,6 +6,7 @@ import { AppState, Pages, StatusInfo, Diagnostic, Issue, NavEntry } from "types.
 import { Sidebar } from "components/sidebar.slint";
 import { VerticalSplitter } from "components/splitter.slint";
 import { Toast } from "components/toast.slint";
+import { AppButton } from "components/controls.slint";
 import { TranslationBanner } from "components/translation-banner.slint";
 import { HomePage } from "pages/home.slint";
 import { PreferencesPage } from "pages/preferences.slint";
@@ -112,6 +113,17 @@ export component AppWindow inherits Window {
     forward-focus: keys;
     keys := FocusScope {
         capture-key-pressed(event) => {
+            // Alt+Izquierda y Alt+Derecha: atrás y adelante entre las páginas (igual que los botones).
+            if (event.modifiers.alt && !event.modifiers.control && !event.modifiers.shift) {
+                if (event.text == Key.LeftArrow) {
+                    AppState.go-back();
+                    return accept;
+                }
+                if (event.text == Key.RightArrow) {
+                    AppState.go-forward();
+                    return accept;
+                }
+            }
             if (!event.modifiers.control || event.modifiers.alt || event.modifiers.shift || (event.text != "s" && event.text != "S")) {
                 return reject;
             }
@@ -135,6 +147,31 @@ export component AppWindow inherits Window {
             VerticalLayout {
             horizontal-stretch: 1;
             if AppState.translation-test-active: TranslationBanner { }
+            // Atrás y Adelante, iguales en todas las páginas (encima del contenido, para que no se desplacen).
+            HorizontalLayout {
+                padding-left: Tokens.s8 + Tokens.s1;
+                padding-right: Tokens.s8 + Tokens.s1;
+                padding-top: Tokens.s2;
+                padding-bottom: Tokens.s2;
+                spacing: Tokens.s2;
+                alignment: start;
+                AppButton {
+                    text: @tr("Back");
+                    icon: Icons.arrow-right;
+                    icon-rotation: 180deg;
+                    colorize-icon: true;
+                    enabled: AppState.can-go-back;
+                    clicked => { AppState.go-back(); }
+                }
+                AppButton {
+                    text: @tr("Forward");
+                    icon: Icons.arrow-right;
+                    icon-after: true;
+                    colorize-icon: true;
+                    enabled: AppState.can-go-forward;
+                    clicked => { AppState.go-forward(); }
+                }
+            }
             Rectangle {
                 vertical-stretch: 1;
                 background: Tokens.content;
@@ -212,6 +249,31 @@ export component AppWindow inherits Window {
         title: AppState.toast-title;
         text: AppState.toast-text;
         close => { AppState.dismiss-toast(); }
+    }
+
+    if AppState.nav-confirm-shown: ConfirmDialog {
+        width: 100%;
+        height: 100%;
+        kind: "warning";
+        title: @tr("Leave this page with unsaved changes?");
+        text: @tr("There are unsaved changes on this page. If you go back or forward now, they may remain unsaved until you save or discard them.");
+        confirm-label: @tr("Continue");
+        confirmed => { AppState.nav-confirm-leave(); }
+        cancelled => { AppState.nav-confirm-cancel(); }
+    }
+
+    if AppState.uninstall-confirm-shown: ConfirmDialog {
+        width: 100%;
+        height: 100%;
+        kind: "warning";
+        title: @tr("Uninstall Taraseo?");
+        text: @tr("TaraseoApp will close and the uninstallation of Taraseo will begin immediately.");
+        confirm-label: @tr("Uninstall");
+        confirmed => {
+            AppState.uninstall-confirm-shown = false;
+            AppState.uninstall-taraseo();
+        }
+        cancelled => { AppState.uninstall-confirm-shown = false; }
     }
 
     if AppState.reset-confirm-shown: ConfirmDialog {

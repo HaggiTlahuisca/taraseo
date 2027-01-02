@@ -139,6 +139,37 @@ LRESULT CALLBACK SaveService::keyProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp,
             return 0;
         }
     }
+    // Botones laterales del ratón (X1 = Atrás, X2 = Adelante) y teclas multimedia de navegación.
+    if (msg == WM_XBUTTONUP) {
+        const WORD btn = GET_XBUTTON_WPARAM(wp);
+        if (btn == XBUTTON1 || btn == XBUTTON2) {
+            auto *self = reinterpret_cast<SaveService *>(data);
+            const bool back = (btn == XBUTTON1);
+            slint::invoke_from_event_loop([self, back] {
+                const auto &st = self->ui_->global<AppState>();
+                if (back)
+                    st.invoke_go_back();
+                else
+                    st.invoke_go_forward();
+            });
+            return TRUE;
+        }
+    }
+    if (msg == WM_APPCOMMAND) {
+        const UINT cmd = GET_APPCOMMAND_LPARAM(lp);
+        if (cmd == APPCOMMAND_BROWSER_BACKWARD || cmd == APPCOMMAND_BROWSER_FORWARD) {
+            auto *self = reinterpret_cast<SaveService *>(data);
+            const bool back = (cmd == APPCOMMAND_BROWSER_BACKWARD);
+            slint::invoke_from_event_loop([self, back] {
+                const auto &st = self->ui_->global<AppState>();
+                if (back)
+                    st.invoke_go_back();
+                else
+                    st.invoke_go_forward();
+            });
+            return TRUE;
+        }
+    }
     return DefSubclassProc(hwnd, msg, wp, lp);
 }
 

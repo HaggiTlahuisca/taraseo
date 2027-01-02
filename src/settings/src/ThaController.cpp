@@ -275,6 +275,11 @@ void ThaController::initTweaks()
           "Red", "blue", "Diagnóstico", "neutral", 0, true, false, true, "Ejecutar", "",
           "", "", "none", L"", L"", L"" });
 
+    add({ "uac_reapply", 1, "Herramientas del sistema", "Reaplicar accesos sin UAC",
+          "Repara y migra todos los accesos directos sin UAC registrados tras actualizaciones de programas. Los accesos en ProgramData (Menú Inicio de todos los usuarios) y en el escritorio público requieren permisos de administrador.",
+          "Accesos sin UAC", "blue", "Administrador", "neutral", 0, true, false, true, "Reaplicar", "",
+          "", "", "none", L"", L"", L"" });
+
     // 2. Interfaz y personalización (SIN Historial del portapapeles Win+V)
     add({ "a11y_hotkeys", 2, "Interfaz y personalización", "Desactivar teclas rápidas de accesibilidad",
           "Desactiva los atajos que abren Teclas especiales (Sticky), Teclas de filtro y Teclas de alternancia al pulsar Shift varias veces.",
@@ -891,6 +896,17 @@ void ThaController::executeTweak(const TweakDef &def, bool revert, bool createRe
             res = launchTool(L"cleanmgr.exe", L"", false, false);
         } else if (def.id == "flush_dns") {
             res = launchTool(L"ipconfig.exe", L"/flushdns", true, true);
+        } else if (def.id == "uac_reapply") {
+            wchar_t mod[MAX_PATH]{};
+            DWORD n = ::GetModuleFileNameW(nullptr, mod, MAX_PATH);
+            std::wstring exe = L"Taraseo.exe";
+            if (n > 0 && n < MAX_PATH) {
+                std::wstring dir(mod, n);
+                auto slash = dir.find_last_of(L"\\/");
+                if (slash != std::wstring::npos)
+                    exe = dir.substr(0, slash + 1) + L"Taraseo.exe";
+            }
+            res = launchTool(exe, L"-uac-repair:migrate", true, true);
         } else {
             std::string body = kPsHelpers;
             if (createRestorePoint) {

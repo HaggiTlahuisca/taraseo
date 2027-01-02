@@ -19,7 +19,7 @@
 // Desactiva por defecto la opción nativa «Nuevo» de Windows.
 modify(type='back|desktop' where=this.id==id.new vis=vis.remove)
 
-menu(type='back|desktop' mode="single" where=io.dir.exists(sel.path) pos="top" title=title.new image=icon.new sep="bottom")
+menu(type='back|desktop' mode="single" where=!str.empty(sel.path) pos="top" title=title.new image=icon.new sep="bottom")
 {
 	$dt = sys.datetime("ymdHMSs")
 

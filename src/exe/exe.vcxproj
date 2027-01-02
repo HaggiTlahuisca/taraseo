@@ -29,7 +29,7 @@
     <ConfigurationType>Application</ConfigurationType>
     <PlatformToolset>v143</PlatformToolset>
     <CharacterSet>Unicode</CharacterSet>
-    <OutDir>$(SolutionDir)bin\</OutDir>
+    <OutDir>$(SolutionDir)..\packages\</OutDir>
     <IntDir>$(ProjectDir)obj\$(Configuration.ToLower())\</IntDir>
     <GenerateManifest>false</GenerateManifest>
     <ClCompile>
@@ -82,10 +82,10 @@
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
     <Link>
-      <AdditionalDependencies>kernel32.lib;user32.lib;gdi32.lib;advapi32.lib;shell32.lib;ole32.lib</AdditionalDependencies>
+      <AdditionalDependencies>kernel32.lib;user32.lib;gdi32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib</AdditionalDependencies>
       <SubSystem>Windows</SubSystem>
       <OutputFile>$(OutDir)$(TargetName)$(TargetExt)</OutputFile>
-      <ImportLibrary>$(OutDir)$(TargetName).lib</ImportLibrary>
+      <ImportLibrary>$(IntDir)$(TargetName).lib</ImportLibrary>
       <ProgramDatabaseFile>$(OutDir)$(TargetName)$(TargetExt).pdb</ProgramDatabaseFile>
       <ProfileGuidedDatabase>$(OutDir)$(TargetName)$(TargetExt).pgd</ProfileGuidedDatabase>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
@@ -124,10 +124,6 @@
       <SuppressStartupBanner Condition="'$(Configuration)|$(Platform)'=='release|Win32'">false</SuppressStartupBanner>
       <VerboseOutput Condition="'$(Configuration)|$(Platform)'=='release|Win32'">false</VerboseOutput>
     </Manifest>
-    <PostBuildEvent>
-      <Command>if not exist "$(SolutionDir)..\packages" mkdir "$(SolutionDir)..\packages"
-copy /Y "$(TargetPath)" "$(SolutionDir)..\packages\$(TargetFileName)" &gt;nul</Command>
-    </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Platform)'=='x64'">
     <ClCompile>

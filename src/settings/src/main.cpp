@@ -72,6 +72,7 @@
 #include "OpenWithController.h"
 #include "Registry.h"
 #include "SaveService.h"
+#include "ShellCli.h"
 #include "SnippetsController.h"
 #include "Text.h"
 #include "ThaController.h"
@@ -93,6 +94,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -336,6 +338,15 @@ int main()
     // The UI thread is an STA (the folder picker and SHOpenFolderAndSelectItems need COM).
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
 
+    // Incidentes (Etapa 6, AppLog.h): una excepción no controlada queda registrada, y una
+    // sesión que no llegó a cerrarse bien se reporta en el siguiente inicio.
+    if (!snapshot) {
+        applog::installCrashHandler();
+        const applog::PreviousSession previous = applog::sessionBegin();
+        if (previous.abnormal)
+            applog::incident(false, "cierre anormal anterior",
+                             "la sesión anterior no terminó bien; última acción registrada: " + previous.lastAction);
+    }
     auto ui = AppWindow::create();
     if (!snapshot)
         applog::info(std::string("Inicio de TaraseoApp v") + SETTINGS_VERSION + (background ? " (segundo plano)" : ""));
@@ -343,6 +354,16 @@ int main()
     WindowPoll::setWindowShown(!background);
     auto controller = std::make_unique<AppController>(ui, options);
     auto tha = std::make_unique<ThaController>(ui);
+
+    // Accesos sin UAC (THA): al abrir TaraseoApp, y también al iniciar sesión cuando arranca
+    // con --background, se rehacen los .lnk que una actualización haya regenerado. Es
+    // Taraseo.exe -uac-repair: PowerShell oculto que termina solo; no hay tarea residente.
+    // Va en un hilo aparte para no retrasar la ventana. No se ejecuta en --snapshot.
+    if (!snapshot) {
+        ShellCli uacCli(ShellCli::locate());
+        if (uacCli.available())
+            std::thread([uacCli] { uacCli.run({ L"-uac-repair" }, 120000); }).detach();
+    }
     auto editor = std::make_unique<EditorController>(ui);
     auto backups = std::make_unique<BackupsController>(ui);
     auto saveService = std::make_unique<SaveService>(ui, ShellCli::locate());
@@ -553,8 +574,10 @@ int main()
     editor.reset();
     tha.reset();
     controller.reset();
-    if (!snapshot)
+    if (!snapshot) {
         applog::info("Cierre de TaraseoApp.");
+        applog::sessionEnd(); // sin marcador: el próximo inicio no lo reporta como cierre anormal
+    }
     if (SUCCEEDED(com))
         CoUninitialize();
     if (mutex)

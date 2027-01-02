@@ -309,6 +309,20 @@ export component PreferencesPage inherits PageFrame {
     }
 
     Card {
+        icon: Icons.warning;
+        heading: @tr("Uninstall Taraseo");
+        description: @tr("Uninstalls Taraseo directly from here without opening Windows Settings. MSI installations start Windows Installer's uninstaller; portable copies unregister the context menu and open the folder so you can remove the files.");
+        HorizontalLayout {
+            alignment: start;
+            AppButton {
+                text: @tr("Uninstall Taraseo…");
+                enabled: !AppState.busy;
+                clicked => { AppState.uninstall-confirm-shown = true; }
+            }
+        }
+    }
+
+    Card {
         icon: Icons.info;
         heading: @tr("About");
         HorizontalLayout {

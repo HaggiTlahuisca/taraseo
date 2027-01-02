@@ -28,7 +28,7 @@ export struct StatusInfo {
     source-text: string,
 }
 
-// One shell.log entry.
+// One entry of taraseo.log (the file is still called shell.log in some older texts).
 export struct Diagnostic {
     level: string,             // error | warning | info
     time: string,
@@ -36,6 +36,7 @@ export struct Diagnostic {
     file: string,
     line: int,
     column: int,
+    incident: bool,            // a "[incidente]" entry (Etapa 6)
 }
 
 // A problem found in the status, shown as a banner on Home.
@@ -75,6 +76,11 @@ export global Pages {
 
 export global AppState {
     in-out property <int> page: 0;
+    // Atrás y Adelante (src/PageHistory.h, en memoria durante la sesión). page-changed se
+    // llama con cada cambio de `page`, lo haga quien lo haga, así que cada cambio de página se registra.
+    changed page => { root.page-changed(self.page); }
+    in property <bool> can-go-back;
+    in property <bool> can-go-forward;
     in property <string> app-version;
     // --snapshot-scroll-end (src/main.cpp): every page scrolls to its end, for screenshots.
     in property <bool> scroll-to-end;
@@ -82,6 +88,9 @@ export global AppState {
     in property <StatusInfo> status;
     in property <[Issue]> issues;
     in property <[Diagnostic]> diagnostics;
+    // Home > Diagnostics: show only the incidents (the list is filtered in AppController).
+    in-out property <bool> diagnostics-incidents-only;
+    in-out property <bool> crash-minidump-enabled: false;
     in property <string> log-path;
     in property <bool> cli-available: true;
 
@@ -103,6 +112,8 @@ export global AppState {
     // Reset configuration: the confirmation shows; the last reset worked (a banner
     // links to Backups until it is closed). action("config-reset") runs it.
     in-out property <bool> reset-confirm-shown;
+    in-out property <bool> uninstall-confirm-shown: false;
+    in-out property <bool> nav-confirm-shown: false;
     in-out property <bool> reset-done;
     in property <image> shield-icon;   // the Windows UAC shield (stock icon)
     // Language: "Auto", "English", then each bundled language in its own name.
@@ -125,6 +136,12 @@ export global AppState {
     in property <bool> onboarding-saving;     // Finish is saving the theme
     in property <string> onboarding-error;    // why that save failed
 
+    callback page-changed(int);
+    callback go-back();                // botón Atrás y Alt+Izquierda
+    callback go-forward();             // botón Adelante y Alt+Derecha
+    callback nav-confirm-leave();
+    callback nav-confirm-cancel();
+    callback uninstall-taraseo();
     callback refresh();
     callback action(id: string);       // see AppController::runAction
     callback set-theme(mode: int);
@@ -138,7 +155,11 @@ export global AppState {
     callback mark-whats-new-seen();
     callback open-url(url: string);
     callback open-path(path: string);
-    callback clear-log();               // empties shell.log and the diagnostics list
+    callback clear-log();               // empties taraseo.log and the diagnostics list
+    callback open-log-folder();         // opens the folder containing taraseo.log in Explorer
+    callback toggle-incidents-only();   // Home > Diagnostics: all entries, or incidents only
+    callback toggle-crash-minidump();   // opt-in local minidump on unexpected crash
+    callback copy-summary();            // copies a summary for reporting, without personal data
     callback dismiss-onboarding();     // Skip setup / Esc: closes without saving the theme
     callback onboarding-theme(index: int); // 0 auto .. 4 black, staged like the Appearance page does
     callback finish-onboarding();      // saves a staged theme (checked by taraseo.exe), then closes

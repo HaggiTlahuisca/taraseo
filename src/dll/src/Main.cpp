@@ -592,6 +592,138 @@ static __declspec(noinline) void log_taskbar_not_built(HWND hWnd) noexcept
 	}
 }
 
+static std::wstring dll_session_marker_path() noexcept
+{
+	try
+	{
+		wchar_t appdata[MAX_PATH]{};
+		DWORD len = ::GetEnvironmentVariableW(L"APPDATA", appdata, ARRAYSIZE(appdata));
+		if(len == 0 || len >= ARRAYSIZE(appdata))
+			return {};
+		std::wstring dir(appdata, len);
+		dir += L"\\Taraseo";
+		::CreateDirectoryW(dir.c_str(), nullptr);
+		return dir + L"\\sesion-dll-en-curso.txt";
+	}
+	catch(...)
+	{
+		return {};
+	}
+}
+
+static bool dll_pid_alive(DWORD pid) noexcept
+{
+	if(pid == 0 || pid == ::GetCurrentProcessId())
+		return true;
+	HANDLE h = ::OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+	if(!h)
+		return false;
+	DWORD code = 0;
+	bool alive = ::GetExitCodeProcess(h, &code) && code == STILL_ACTIVE;
+	::CloseHandle(h);
+	return alive;
+}
+
+static __declspec(noinline) void dll_session_begin_once() noexcept
+{
+	static std::once_flag once;
+	try
+	{
+		std::call_once(once, []()
+		{
+			if(!_loader.explorer)
+				return;
+			auto marker = dll_session_marker_path();
+			if(marker.empty())
+				return;
+			HANDLE existing = ::CreateFileW(marker.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+											nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+			if(existing != INVALID_HANDLE_VALUE)
+			{
+				char buf[64]{};
+				DWORD read = 0;
+				if(::ReadFile(existing, buf, sizeof(buf) - 1, &read, nullptr) && read > 0)
+				{
+					DWORD prevPid = ::strtoul(buf, nullptr, 10);
+					if(prevPid != 0 && !dll_pid_alive(prevPid))
+					{
+						_log.warning(L"[incidente] acción=inicio de taraseo.dll; motivo=cierre anormal anterior de explorer.exe (PID %lu)", prevPid);
+					}
+				}
+				::CloseHandle(existing);
+			}
+			HANDLE file = ::CreateFileW(marker.c_str(), GENERIC_WRITE, FILE_SHARE_READ,
+										nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+			if(file != INVALID_HANDLE_VALUE)
+			{
+				char out[32]{};
+				int n = ::sprintf_s(out, "%lu", ::GetCurrentProcessId());
+				if(n > 0)
+				{
+					DWORD written = 0;
+					::WriteFile(file, out, static_cast<DWORD>(n), &written, nullptr);
+				}
+				::CloseHandle(file);
+			}
+		});
+	}
+	catch(...)
+	{
+	}
+}
+
+static __declspec(noinline) void dll_session_end() noexcept
+{
+	try
+	{
+		if(!_loader.explorer)
+			return;
+		auto marker = dll_session_marker_path();
+		if(!marker.empty())
+			::DeleteFileW(marker.c_str());
+	}
+	catch(...)
+	{
+	}
+}
+
+static __declspec(noinline) void log_menu_slow_incident(uint64_t elapsedMs, ContextMenu *ctx) noexcept
+{
+	constexpr uint64_t SlowMenuThresholdMs = 1500;
+	if(elapsedMs < SlowMenuThresholdMs)
+		return;
+	try
+	{
+		std::wstring drive = L"sistema";
+		if(ctx && ctx->Selected.Count() > 0)
+		{
+			auto item = ctx->Selected.Get(0);
+			const wchar_t *p = item ? item->Path.c_str() : nullptr;
+			if(p && p[0] && p[1] == L':')
+			{
+				drive.assign(1, p[0]);
+				drive += L":";
+			}
+		}
+		_log.warning(L"[incidente] acción=construir menú; motivo=el menú tardó %llu ms en la unidad %s",
+					 static_cast<unsigned long long>(elapsedMs), drive.c_str());
+	}
+	catch(...)
+	{
+	}
+}
+
+static __declspec(noinline) void log_menu_seh_incident(DWORD code) noexcept
+{
+	try
+	{
+		_log.error(L"[incidente] acción=mostrar menú; motivo=excepción SEH capturada (0x%08X)", code);
+	}
+	catch(...)
+	{
+	}
+}
+
 BOOL WINAPI NtUserTrackPopupMenu(HMENU hMenu, uint32_t uFlags, int x, int y, HWND hWnd, LPTPMPARAMS lptpm, int tfunc)
 {
 #ifdef _DIJA
@@ -641,7 +773,10 @@ BOOL WINAPI NtUserTrackPopupMenu(HMENU hMenu, uint32_t uFlags, int x, int y, HWN
 					_initializer.init();
 				}
 
+				dll_session_begin_once();
+				auto menuStart = ::GetTickCount64();
 				auto ctx = ContextMenu::CreateAndInitialize(hWnd, hMenu, { x, y }, _loader.explorer, _loader.contextmenuhandler);
+				log_menu_slow_incident(::GetTickCount64() - menuStart, ctx);
 
 				// A taskbar popup Taraseo declined to build falls through to the
 				// menu it was given, which for the Windows 11 taskbar is empty.
@@ -731,7 +866,7 @@ BOOL WINAPI NtUserTrackPopupMenu(HMENU hMenu, uint32_t uFlags, int x, int y, HWN
 				}
 			}
 		}
-		except
+		__except(log_menu_seh_incident(::GetExceptionCode()), EXCEPTION_EXECUTE_HANDLER)
 		{
 #ifdef _DEBUG
 			_log.exception(__func__);
@@ -1413,6 +1548,7 @@ BOOL APIENTRY DllMain(HINSTANCE hInstance, DWORD dwReason, LPVOID)
 			}
 
 			taskbar_t::_IUIAutomation.release();
+			dll_session_end();
 			hook_guard::release();
 
 			_log.close();

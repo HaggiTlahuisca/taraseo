@@ -38,6 +38,13 @@ import lang if(path.exists(loc_path + sys.lang + ".nss"),
 
 // or import lang 'imports/lang/es-MX.nss'
 
+// Perfil de personalización de menús nativos (usado por imports/modify.nss):
+//   0 = «Taraseo unificado» (predeterminado): oculta y agrupa entradas nativas redundantes.
+//   1 = «Conservar entradas de Windows y terceros»: conserva intactas las entradas nativas.
+$taraseo_keep_native = 0
+// Texto de un elemento adicional que nunca debe ocultarse ni moverse (opcional).
+$taraseo_never_hide = ""
+
 import 'imports/theme.nss'
 import 'imports/images.nss'
 import 'imports/modify.nss'

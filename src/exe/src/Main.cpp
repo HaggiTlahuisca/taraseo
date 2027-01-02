@@ -9,6 +9,10 @@
 #include "Control.h"
 #include <shlwapi.h>
 #include <shlobj.h>
+#include <taskschd.h>
+#include <cwchar>
+#include <string>
+#pragma comment(lib, "taskschd.lib")
 #include <Library/GdiCanvas.h>
 #include <RegistryConfig.h>
 #include <ConfigLocation.h>
@@ -812,7 +816,8 @@ bool Registration(REGOP reg)
 				if(ver->IsWindows8OrGreater())
 					_log->info(string::Extract(IDS_RESTART_EXPLORER).move());
 
-				if(Windows::Explorer::Restart())
+				_log->info(L"Reinicio del Explorador pedido durante el registro (origen: taraseo.exe, opción -restart).");
+					if(Windows::Explorer::Restart())
 					::Sleep(1000);
 			}
 			else
@@ -828,7 +833,8 @@ bool Registration(REGOP reg)
 		{
 			if(ver->IsWindows8OrGreater())
 				_log->info(string::Extract(IDS_RESTART_EXPLORER).move());
-			return Windows::Explorer::Restart();
+			_log->info(L"Reinicio del Explorador pedido con la opción -restart (origen: taraseo.exe).");
+				return Windows::Explorer::Restart();
 		}
 	}
 	catch(...)
@@ -2508,6 +2514,260 @@ static HBITMAP LoadPngResource(HINSTANCE hInst, UINT resId, int target_w, int ta
 	return hbmp;
 }
 
+// --- Accesos sin UAC ---------------------------------------------------------------
+// THA (tha.nss) crea una tarea SinUAC_* con RunLevel Highest y hace que cada .lnk que
+// abre el programa apunte a este mismo ejecutable con "-run-uac <tarea>" (con espacio: el
+// argumento de Arguments del .lnk). Así el icono, el nombre y el anclaje en la barra de
+// tareas se conservan y no hace falta wscript ni .vbs. Los accesos antiguos con
+// "-run-uac:<tarea>" (dos puntos) y los .vbs siguen funcionando y se migran a la forma
+// nueva con -uac-repair:migrate (o con la reparación automática al abrir TaraseoApp).
+//   -run-uac <tarea>     inicia la tarea ya creada en el Programador de tareas, sin ventana.
+//                        CommandLine separa por espacios: el nombre llega como argumento
+//                        plano que sigue a -run-uac (ver el bucle de opciones de wWinMain).
+//   -run-uac:<tarea>     forma antigua; se acepta igual que la nueva.
+//   -uac-repair          rehace los .lnk registrados en %APPDATA%\Taraseo\uac que una
+//                        actualización haya regenerado (apuntan otra vez al programa).
+//                        TaraseoApp lo lanza al abrirse, también al iniciar sesión
+//                        (--background). No hay tarea residente.
+//   -uac-repair:migrate  lo mismo, más la migración de los .vbs antiguos. THA lo lanza
+//                        elevado con "Reaplicar accesos sin UAC".
+// Los .lnk de ProgramData y del escritorio público necesitan administrador; si no se
+// pueden escribir se cuentan como pendientes en uac\ultima-reparacion.txt.
+
+static bool IsSinUacTaskName(const wchar_t *name)
+{
+	if(!name)
+		return false;
+	auto len = ::wcslen(name);
+	if(len <= 7 || len > 200 || ::wcsncmp(name, L"SinUAC_", 7) != 0)
+		return false;
+	for(size_t i = 0; i < len; i++)
+	{
+		auto c = name[i];
+		bool ok = (c >= L'0' && c <= L'9') || (c >= L'A' && c <= L'Z') || (c >= L'a' && c <= L'z') || c == L'_' || c == L'-';
+		if(!ok)
+			return false;
+	}
+	return true;
+}
+
+// -run-uac <tarea>: pide al Programador de tareas que ejecute la tarea (creada antes con
+// privilegios máximos). No eleva nada por sí mismo ni muestra ventana.
+static int RunUacTask(const wchar_t *name)
+{
+	if(!IsSinUacTaskName(name))
+		return 1;
+
+	ITaskService *service = nullptr;
+	if(FAILED(::CoCreateInstance(CLSID_TaskScheduler, nullptr, CLSCTX_INPROC_SERVER, IID_ITaskService, reinterpret_cast<void **>(&service))) || !service)
+		return 1;
+
+	int ret = 1;
+	VARIANT none;
+	::VariantInit(&none);
+	if(SUCCEEDED(service->Connect(none, none, none, none)))
+	{
+		BSTR root = ::SysAllocString(L"\\");
+		ITaskFolder *folder = nullptr;
+		if(root && SUCCEEDED(service->GetFolder(root, &folder)) && folder)
+		{
+			BSTR task_name = ::SysAllocString(name);
+			IRegisteredTask *task = nullptr;
+			if(task_name && SUCCEEDED(folder->GetTask(task_name, &task)) && task)
+			{
+				IRunningTask *running = nullptr;
+				if(SUCCEEDED(task->Run(none, &running)))
+					ret = 0;
+				if(running)
+					running->Release();
+				task->Release();
+			}
+			::SysFreeString(task_name);
+			folder->Release();
+		}
+		::SysFreeString(root);
+	}
+	service->Release();
+
+	if(ret != 0)
+		_log->error(L"cannot run the UAC task '%s'", name);
+	return ret;
+}
+
+// Base64 estándar (para -EncodedCommand de PowerShell, que evita problemas de comillas).
+static std::string Base64(const std::vector<unsigned char> &data)
+{
+	static const char table[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+	std::string out;
+	size_t i = 0;
+	for(; i + 2 < data.size(); i += 3)
+	{
+		unsigned v = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+		out += table[(v >> 18) & 63];
+		out += table[(v >> 12) & 63];
+		out += table[(v >> 6) & 63];
+		out += table[v & 63];
+	}
+	if(data.size() - i == 1)
+	{
+		unsigned v = data[i] << 16;
+		out += table[(v >> 18) & 63];
+		out += table[(v >> 12) & 63];
+		out += "==";
+	}
+	else if(data.size() - i == 2)
+	{
+		unsigned v = (data[i] << 16) | (data[i + 1] << 8);
+		out += table[(v >> 18) & 63];
+		out += table[(v >> 12) & 63];
+		out += table[(v >> 6) & 63];
+		out += '=';
+	}
+	return out;
+}
+
+// Script de reparación. Marcadores: __LAUNCHER__ (ruta de Taraseo.exe, entre comillas
+// simples) y __MIGRATE__ ($true/$false). Formato de registro: uac\<tarea>.json con
+// Version 2 y Links (ver $tha_uac_create en tha.nss). Los registros sin Version son los
+// .vbs antiguos: solo se tocan con :migrate.
+static const wchar_t kUacRepairScript[] = LR"UAC(
+$ErrorActionPreference = 'SilentlyContinue'
+$launcher = '__LAUNCHER__'
+$migrate = __MIGRATE__
+$uacDir = Join-Path (Join-Path $env:APPDATA 'Taraseo') 'uac'
+if(-not (Test-Path -LiteralPath $uacDir)){ exit 0 }
+$sh = New-Object -ComObject WScript.Shell
+$fixed = 0; $pend = 0; $lines = @()
+function Set-TaraLink([string]$lp, [string]$task, [string]$icon){
+  try{
+    $sc = $sh.CreateShortcut($lp)
+    $sc.TargetPath = $launcher
+    $sc.Arguments = '-run-uac ' + $task
+    $sc.WorkingDirectory = [System.IO.Path]::GetDirectoryName($launcher)
+    if($icon){ $sc.IconLocation = $icon }
+    $sc.Save()
+    return $true
+  } catch { return $false }
+}
+foreach($f in @(Get-ChildItem -LiteralPath $uacDir -Filter 'SinUAC_*.json' -File)){
+  $task = [System.IO.Path]::GetFileNameWithoutExtension($f.Name)
+  $sched = Get-ScheduledTask -TaskName $task
+  if(-not $sched){ continue }
+  $m = Get-Content -LiteralPath $f.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+  $legacy = -not $m.Version
+  if($legacy -and -not $migrate){ continue }
+  if($legacy){
+    $links = @([pscustomobject]@{ LnkPath = [string]$m.LnkPath; TargetPath = [string]$m.Target; Arguments = [string]$m.Args; WorkingDirectory = [string]$m.WorkingDir; IconLocation = [string]$m.Icon; Description = ''; Existed = [bool]$m.ReplacedExisting })
+  } else { $links = @($m.Links) }
+  $cmp = [System.StringComparison]::OrdinalIgnoreCase
+  $curTarget = [string]$m.Target
+  $curArgs = [string]$m.Args
+  $curWd = [string]$m.WorkingDir
+  $keep = @(); $ch = $false
+  $newArg = '-run-uac ' + $task
+  $oldArg = '-run-uac:' + $task
+  foreach($l in $links){
+    $lp = [string]$l.LnkPath
+    if(-not $lp){ continue }
+    if(-not (Test-Path -LiteralPath $lp -PathType Leaf)){ $pend++; $lines += ('Falta: ' + $lp); $keep += $l; continue }
+    $sc = $sh.CreateShortcut($lp)
+    $a = ([string]$sc.Arguments).Trim()
+    $tp = [Environment]::ExpandEnvironmentVariables([string]$sc.TargetPath)
+    $ic = if([string]$l.IconLocation){ [string]$l.IconLocation } else { [string]$m.Icon }
+    $isNew = $a.Equals($newArg, $cmp)
+    $isOld = $a.Equals($oldArg, $cmp)
+    $isVbs = $a.Contains($task + '.vbs')
+    if($isNew -or $isOld -or $isVbs){
+      # Acceso de THA: se corrige si cambió el lanzador o si usa la forma antigua (-run-uac: o .vbs).
+      $ok = $tp.Equals($launcher, $cmp) -and $isNew
+      if(-not $ok){ if(Set-TaraLink $lp $task $ic){ $fixed++; $ch = $true } else { $pend++; $lines += ('Sin permiso (requiere administrador): ' + $lp) } }
+    }
+    elseif($tp.Equals($curTarget, $cmp)){
+      # Regenerado por una actualización: vuelve a apuntar al programa y se enlaza otra vez.
+      if(Set-TaraLink $lp $task $ic){ $fixed++; $ch = $true } else { $pend++; $lines += ('Sin permiso (requiere administrador): ' + $lp) }
+    }
+    elseif($tp -and (Test-Path -LiteralPath $tp -PathType Leaf) -and ([System.IO.Path]::GetFileName($tp)).Equals([System.IO.Path]::GetFileName($curTarget), $cmp)){
+      # El programa cambió de ruta tras una actualización: actualizar la acción de la tarea SinUAC_* y el enlace.
+      try{
+        $nwd = [System.IO.Path]::GetDirectoryName($tp)
+        $nact = if([string]::IsNullOrWhiteSpace($curArgs)){ New-ScheduledTaskAction -Execute $tp -WorkingDirectory $nwd } else { New-ScheduledTaskAction -Execute $tp -Argument $curArgs -WorkingDirectory $nwd }
+        Set-ScheduledTask -TaskName $task -Action $nact | Out-Null
+        $curTarget = $tp; $curWd = $nwd; $ch = $true
+        if(Set-TaraLink $lp $task $ic){ $fixed++ } else { $pend++; $lines += ('Sin permiso (requiere administrador): ' + $lp) }
+      } catch { $pend++; $lines += ('No se pudo actualizar la tarea (requiere administrador): ' + $task) }
+    }
+    else { $pend++; $lines += ('Destino distinto, revisar a mano: ' + $lp) }
+    $keep += $l
+  }
+  # Si la tarea aún apunta a una ruta diferente de $curTarget (y $curTarget existe), sincronizarla.
+  $taskAct = $sched.Actions | Select-Object -First 1
+  if($taskAct -and $curTarget -and (Test-Path -LiteralPath $curTarget -PathType Leaf) -and (-not ([string]$taskAct.Execute).Equals($curTarget, $cmp))){
+    try{
+      $nwd = if($curWd){ $curWd } else { [System.IO.Path]::GetDirectoryName($curTarget) }
+      $nact = if([string]::IsNullOrWhiteSpace($curArgs)){ New-ScheduledTaskAction -Execute $curTarget -WorkingDirectory $nwd } else { New-ScheduledTaskAction -Execute $curTarget -Argument $curArgs -WorkingDirectory $nwd }
+      Set-ScheduledTask -TaskName $task -Action $nact | Out-Null
+      $ch = $true
+    } catch { $pend++; $lines += ('No se pudo sincronizar la acción de la tarea: ' + $task) }
+  }
+  if($ch){
+    $out = [ordered]@{ Version = 2; TaskName = $task; Launcher = $launcher; Target = $curTarget; Args = $curArgs; WorkingDir = $curWd; Icon = [string]$m.Icon; MovedFrom = [string]$m.MovedFrom; MovedTo = [string]$m.MovedTo; Links = @($keep) }
+    $out | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $f.FullName -Encoding UTF8
+  }
+}
+$txt = @('Reparación de accesos sin UAC (' + (Get-Date -Format 'yyyy-MM-dd HH:mm') + ')', ('Reparados: ' + $fixed), ('Pendientes: ' + $pend)) + $lines
+Set-Content -LiteralPath (Join-Path $uacDir 'ultima-reparacion.txt') -Value $txt -Encoding UTF8
+exit 0
+)UAC";
+
+// -uac-repair[:migrate]: ejecuta el script anterior en PowerShell oculto y espera su final.
+static int RepairUacLinks(bool migrate)
+{
+	string self = IO::Path::Module(nullptr).move();
+	std::wstring launcher = self.c_str();
+	std::wstring quoted;
+	for(auto c : launcher)
+	{
+		if(c == L'\'')
+			quoted += L"''";
+		else
+			quoted += c;
+	}
+
+	std::wstring script = kUacRepairScript;
+	for(const auto &pair : { std::pair<std::wstring, std::wstring>{ L"__LAUNCHER__", quoted },
+							 std::pair<std::wstring, std::wstring>{ L"__MIGRATE__", migrate ? std::wstring(L"$true") : std::wstring(L"$false") } })
+	{
+		for(size_t p = script.find(pair.first); p != std::wstring::npos; p = script.find(pair.first, p + pair.second.size()))
+			script.replace(p, pair.first.size(), pair.second);
+	}
+
+	std::vector<unsigned char> bytes;
+	bytes.reserve(script.size() * 2);
+	for(auto c : script)
+	{
+		bytes.push_back(static_cast<unsigned char>(c & 0xFF));
+		bytes.push_back(static_cast<unsigned char>(c >> 8));
+	}
+	std::string encoded = Base64(bytes);
+
+	std::wstring command_line = L"powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand ";
+	command_line += std::wstring(encoded.begin(), encoded.end());
+
+	STARTUPINFOW si{ sizeof(si) };
+	PROCESS_INFORMATION pi{};
+	if(!::CreateProcessW(nullptr, command_line.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi))
+	{
+		_log->error(L"cannot start the UAC repair (error %lu)", ::GetLastError());
+		return 1;
+	}
+	::WaitForSingleObject(pi.hProcess, 120000);
+	DWORD code = 1;
+	::GetExitCodeProcess(pi.hProcess, &code);
+	::CloseHandle(pi.hThread);
+	::CloseHandle(pi.hProcess);
+	return int(code);
+}
+
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE, _In_ LPWSTR, _In_ int)
 {
 	//auto argc = __argc;
@@ -2723,6 +2983,10 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE, _In_ LPWSTR,
 		reg.TREAT = true;
 		// -status [-out:<file>]
 		bool status = false;
+		// -run-uac:<tarea> y -uac-repair[:migrate] (accesos sin UAC, ver RunUacTask)
+		string run_uac;
+		bool run_uac_flag = false; // -run-uac presente (el nombre puede venir como argumento siguiente)
+			bool uac_repair = false, uac_migrate = false;
         for(auto op : cmdline)
         {
             if(op->Kind == '-' || op->Kind == '/')
@@ -2798,6 +3062,19 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE, _In_ LPWSTR,
                 {
 					reg.RESTART = true;
                 }
+                else if(op->has_name(L"run-uac"))
+                {
+                    // Forma nueva: "-run-uac <tarea>" (el nombre es el siguiente argumento).
+                    // Forma antigua: "-run-uac:<tarea>" (el nombre va en Value).
+                    run_uac_flag = true;
+                    if(!op->Value.empty())
+                        run_uac = op->Value;
+                }
+                else if(op->has_name(L"uac-repair"))
+                {
+                    uac_repair = true;
+                    uac_migrate = op->has_value(L"migrate");
+                }
                 else if(op->has_name(L"cmd"))
                 {
                     cmd = op->Value;
@@ -2809,7 +3086,12 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE, _In_ LPWSTR,
 				// which every drive-letter path has, so take it unsplit.
 				config_root = op->Argument;
 			}
-			else if(op->has_name(L"check"))
+			else if(run_uac_flag && run_uac.empty())
+				{
+					// Argumento plano que sigue a "-run-uac" (nombre de la tarea SinUAC_*).
+					run_uac = op->Argument;
+				}
+				else if(op->has_name(L"check"))
 			{
 				_check = true;
 			}
@@ -2819,6 +3101,14 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE, _In_ LPWSTR,
 		{
 			//check();
 			return 0;
+		}
+
+		// Accesos sin UAC: no abren ventana ni usan el resto de opciones (ver RunUacTask y RepairUacLinks).
+		if(run_uac_flag || uac_repair)
+		{
+			int ret = run_uac_flag ? RunUacTask(run_uac.c_str()) : RepairUacLinks(uac_migrate);
+			_log->close();
+			return ret;
 		}
 
 		// Read-only, never elevated, never interactive; handled on its own.

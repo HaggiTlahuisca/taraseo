@@ -1437,6 +1437,38 @@ msgstr ""
 msgid "No errors or warnings in shell.log."
 msgstr ""
 
+#: ui/pages/home.slint
+msgid "Show all"
+msgstr ""
+
+#: ui/pages/home.slint
+msgid "Incidents only"
+msgstr ""
+
+#: ui/pages/home.slint
+msgid "Copy summary for reporting"
+msgstr ""
+
+#: ui/pages/home.slint
+msgid "No incidents in the log."
+msgstr ""
+
+#: src/AppController.cpp
+msgid "Couldn't copy the summary"
+msgstr ""
+
+#: src/AppController.cpp
+msgid "The clipboard is busy. Try again."
+msgstr ""
+
+#: src/AppController.cpp
+msgid "Summary copied"
+msgstr ""
+
+#: src/AppController.cpp
+msgid "Review it before you share it. It has no user name, but it has the log's messages."
+msgstr ""
+
 #: ui/pages/home.slint:397
 msgid "Run first-time setup again"
 msgstr ""
@@ -2096,8 +2128,12 @@ msgstr ""
 msgid "Skip setup"
 msgstr ""
 
-#: ui/pages/onboarding.slint:375
+#: ui/app.slint:159 ui/pages/onboarding.slint:375
 msgid "Back"
+msgstr ""
+
+#: ui/app.slint:167
+msgid "Forward"
 msgstr ""
 
 #: ui/pages/onboarding.slint:380

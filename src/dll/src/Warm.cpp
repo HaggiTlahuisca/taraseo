@@ -211,68 +211,132 @@ namespace Taraseo
 
 				namespace preload
 				{
+					bool is_on_system_drive(const wchar_t *path) noexcept
+					{
+						if(!path || !path[0] || path[1] != L':')
+							return false;
+						wchar_t winDir[MAX_PATH]{};
+						if(!::GetSystemWindowsDirectoryW(winDir, ARRAYSIZE(winDir)) || !winDir[0])
+							return false;
+						return ::towlower(path[0]) == ::towlower(winDir[0]);
+					}
+
+					static __declspec(noinline) void log_preload_seh(const wchar_t *stage, DWORD code) noexcept
+					{
+						try
+						{
+							Logger::Error(L"[incidente] acción=precarga; motivo=excepción SEH en %s (0x%08X)", stage ? stage : L"desconocido", code);
+						}
+						catch(...)
+						{
+						}
+					}
+
+					static __declspec(noinline) void seh_query_context_menu(IContextMenu *menu, HMENU hmenu, UINT flags) noexcept
+					{
+						DWORD code = 0;
+						__try
+						{
+							menu->QueryContextMenu(hmenu, 0, 1, 0x7FFF, flags);
+						}
+						__except(code = ::GetExceptionCode(), EXCEPTION_EXECUTE_HANDLER)
+						{
+							log_preload_seh(L"QueryContextMenu", code);
+						}
+					}
+
 					void query(IContextMenu *menu, UINT flags) noexcept
 					{
 						if(auto hmenu = ::CreatePopupMenu())
 						{
-							menu->QueryContextMenu(hmenu, 0, 1, 0x7FFF, flags);
+							seh_query_context_menu(menu, hmenu, flags);
 							::DestroyMenu(hmenu);
 						}
 					}
 
 					// The menu Windows builds for the item at path.
-					void item(const wchar_t *path) noexcept
+					static __declspec(noinline) void seh_item(const wchar_t *path) noexcept
 					{
-						PIDLIST_ABSOLUTE pidl{};
-						if(FAILED(::SHParseDisplayName(path, nullptr, &pidl, 0, nullptr)) || !pidl)
-							return;
-
-						IShellFolder *parent{};
-						PCUITEMID_CHILD child{};
-						if(SUCCEEDED(::SHBindToParent(pidl, IID_PPV_ARGS(&parent), &child)))
-						{
-							IContextMenu *menu{};
-							if(SUCCEEDED(parent->GetUIObjectOf(nullptr, 1, &child, IID_IContextMenu, nullptr, reinterpret_cast<void **>(&menu))) && menu)
-							{
-								query(menu, CMF_NORMAL | CMF_ITEMMENU);
-								menu->Release();
-							}
-							parent->Release();
-						}
-						::CoTaskMemFree(pidl);
-					}
-
-					// The menu Windows builds for the empty space of a folder, or of
-					// the desktop when path is null.
-					void background(const wchar_t *path) noexcept
-					{
-						IShellFolder *folder{};
-						if(!path)
-						{
-							if(FAILED(::SHGetDesktopFolder(&folder)))
-								return;
-						}
-						else
+						DWORD code = 0;
+						__try
 						{
 							PIDLIST_ABSOLUTE pidl{};
 							if(FAILED(::SHParseDisplayName(path, nullptr, &pidl, 0, nullptr)) || !pidl)
 								return;
-							auto hr = ::SHBindToObject(nullptr, pidl, nullptr, IID_PPV_ARGS(&folder));
-							::CoTaskMemFree(pidl);
-							if(FAILED(hr))
-								return;
-						}
 
-						if(folder)
-						{
-							IContextMenu *menu{};
-							if(SUCCEEDED(folder->CreateViewObject(nullptr, IID_IContextMenu, reinterpret_cast<void **>(&menu))) && menu)
+							IShellFolder *parent{};
+							PCUITEMID_CHILD child{};
+							if(SUCCEEDED(::SHBindToParent(pidl, IID_PPV_ARGS(&parent), &child)))
 							{
-								query(menu, CMF_NORMAL);
-								menu->Release();
+								IContextMenu *menu{};
+								if(SUCCEEDED(parent->GetUIObjectOf(nullptr, 1, &child, IID_IContextMenu, nullptr, reinterpret_cast<void **>(&menu))) && menu)
+								{
+									query(menu, CMF_NORMAL | CMF_ITEMMENU);
+									menu->Release();
+								}
+								parent->Release();
 							}
-							folder->Release();
+							::CoTaskMemFree(pidl);
 						}
+						__except(code = ::GetExceptionCode(), EXCEPTION_EXECUTE_HANDLER)
+						{
+							log_preload_seh(L"item", code);
+						}
+					}
+
+					void item(const wchar_t *path) noexcept
+					{
+						if(!is_on_system_drive(path))
+							return;
+						seh_item(path);
+					}
+
+					// The menu Windows builds for the empty space of a folder, or of
+					// the desktop when path is null.
+					static __declspec(noinline) void seh_background(const wchar_t *path) noexcept
+					{
+						DWORD code = 0;
+						__try
+						{
+							IShellFolder *folder{};
+							if(!path)
+							{
+								if(FAILED(::SHGetDesktopFolder(&folder)))
+									return;
+							}
+							else
+							{
+								PIDLIST_ABSOLUTE pidl{};
+								if(FAILED(::SHParseDisplayName(path, nullptr, &pidl, 0, nullptr)) || !pidl)
+									return;
+								auto hr = ::SHBindToObject(nullptr, pidl, nullptr, IID_PPV_ARGS(&folder));
+								::CoTaskMemFree(pidl);
+								if(FAILED(hr))
+									return;
+							}
+
+							if(folder)
+							{
+								IContextMenu *menu{};
+								if(SUCCEEDED(folder->CreateViewObject(nullptr, IID_IContextMenu, reinterpret_cast<void **>(&menu))) && menu)
+								{
+									query(menu, CMF_NORMAL);
+									menu->Release();
+								}
+								folder->Release();
+							}
+						}
+						__except(code = ::GetExceptionCode(), EXCEPTION_EXECUTE_HANDLER)
+						{
+							log_preload_seh(L"background", code);
+						}
+					}
+
+					void background(const wchar_t *path) noexcept
+					{
+						if(path && !is_on_system_drive(path))
+							return;
+						seh_background(path);
 					}
 
 					// settings.preload.types unset: the file types right-clicked most
@@ -327,12 +391,12 @@ namespace Taraseo
 					}
 
 					// An empty file of type ext to build its menu on, in a folder of the
-					// temp folder: local, so nothing waits for a network drive.
+					// temp folder: local and on the system drive, so nothing wakes a secondary or network drive.
 					std::wstring sample(const std::wstring &ext)
 					{
 						wchar_t temp[MAX_PATH + 1]{};
 						auto length = ::GetTempPathW(ARRAYSIZE(temp), temp);
-						if(!length || length >= ARRAYSIZE(temp))
+						if(!length || length >= ARRAYSIZE(temp) || !is_on_system_drive(temp))
 							return {};
 
 						std::wstring path = temp;

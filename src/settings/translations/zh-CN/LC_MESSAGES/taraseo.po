@@ -6332,3 +6332,6 @@ msgstr "还原以前的版本"
 
 #~ msgid "Downloading the snippet…"
 #~ msgstr "正在下载扩展功能…"
+
+msgid "Forward"
+msgstr "前进"

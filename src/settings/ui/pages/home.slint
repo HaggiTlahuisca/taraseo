@@ -343,19 +343,41 @@ export component HomePage inherits PageFrame {
             vertical-alignment: center;
         }
         Text {
-            text: @tr("· newest first, from shell.log");
+            text: @tr("· newest first, from taraseo.log");
             font-size: Tokens.caption + 1px;
             color: Tokens.text-3;
             vertical-alignment: center;
             horizontal-stretch: 1;
         }
         if AppState.log-path != "": Link {
-            text: @tr("Open shell.log");
+            text: @tr("Open taraseo.log");
             activated => { AppState.open-path(AppState.log-path); }
+        }
+        if AppState.log-path != "": Link {
+            text: @tr("Open log folder");
+            activated => { AppState.open-log-folder(); }
         }
         if AppState.log-path != "": Link {
             text: @tr("Clear log");
             activated => { AppState.clear-log(); }
+        }
+        if AppState.log-path != "": Link {
+            text: AppState.diagnostics-incidents-only ? @tr("Show all") : @tr("Incidents only");
+            activated => { AppState.toggle-incidents-only(); }
+        }
+        if AppState.log-path != "": Link {
+            text: @tr("Copy summary for reporting");
+            activated => { AppState.copy-summary(); }
+        }
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: Tokens.s2;
+        Link {
+            text: AppState.crash-minidump-enabled
+                ? @tr("Local crash minidump: enabled (click to disable)")
+                : @tr("Local crash minidump: disabled (click to allow)");
+            activated => { AppState.toggle-crash-minidump(); }
         }
     }
     Card {
@@ -371,7 +393,7 @@ export component HomePage inherits PageFrame {
                 colorize: Tokens.success;
             }
             Text {
-                text: AppState.log-path == "" ? @tr("No shell.log found next to the active taraseo.dll.") : @tr("No errors or warnings in shell.log.");
+                text: AppState.log-path == "" ? @tr("No taraseo.log found next to the active taraseo.dll.") : AppState.diagnostics-incidents-only ? @tr("No incidents in the log.") : @tr("No errors or warnings in taraseo.log.");
                 color: Tokens.text-2;
                 vertical-alignment: center;
             }

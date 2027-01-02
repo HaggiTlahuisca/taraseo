@@ -6,6 +6,7 @@
 #include "app.h"
 
 #include "LogReader.h"
+#include "PageHistory.h"
 #include "ShellCli.h"
 #include "Status.h"
 #include "Worker.h"
@@ -55,10 +56,20 @@ private:
     };
 
     void bindCallbacks();
+    // Atrás y Adelante (PageHistory.h): la página cambió por un clic, un enlace o estos botones.
+    void onPageChanged(int page);
+    void stepHistory(bool backward);
+    void stepHistoryNow(bool backward);
+    bool hasUnsavedChanges() const;
+    void saveCurrentSubstate();
+    void restoreSubstate(const PageHistoryEntry &entry);
+    void updateHistoryButtons();
     void refresh(bool quiet);
     void runAction(const std::string &id);
     // Preferences > Reset configuration: a snapshot in Backups, then `taraseo.exe -config:reset`.
     void resetConfig();
+    // Preferences > Uninstall Taraseo: runs MSI uninstall directly or unregisters portable copy.
+    void uninstallTaraseo();
     void applyTheme();
     void setTheme(int mode);
     // The Language setting: "" (Windows), "en" or a bundled code. Switches Slint's and the
@@ -78,6 +89,10 @@ private:
     void showToast(const std::string &kind, const std::string &title, const std::string &text = {});
     void applySnapshot(Snapshot snap, bool quiet);
     void openPath(const std::string &path);
+    // Home > Diagnostics: la lista sale de log_, filtrada por "solo incidentes" si está activo.
+    void rebuildDiagnostics();
+    // "Copiar resumen para reportar": texto sin nombre de usuario (rutas con %USERPROFILE%).
+    void copySummary();
     void resetWindowPlacement();
     bool applyDefaultWindowPlacement(bool onlyIfTooLarge);
 
@@ -86,6 +101,8 @@ private:
     slint::ComponentHandle<AppWindow> ui_;
     AppOptions options_;
     ShellCli cli_;
+    PageHistory history_; // las páginas visitadas en la sesión, para Atrás y Adelante
+    bool pendingNavBackward_ = true;
     std::optional<ShellStatus> status_;
     HWND hwnd_ = nullptr;
     bool firstStatus_ = true;
@@ -93,6 +110,7 @@ private:
     bool lastDark_ = true;
     std::string languageSetting_; // "" follows Windows
     std::wstring testFile_;       // the translator preview's .po file, while it shows
+    std::vector<LogEntry> log_;   // las últimas entradas leídas de taraseo.log (Home > Diagnostics)
     std::vector<std::function<void()>> configChanged_;
     slint::Timer toastTimer_;
     WindowPoll themePoll_;

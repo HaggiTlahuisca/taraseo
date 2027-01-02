@@ -3649,10 +3649,13 @@ namespace Taraseo
 					   (len == 2 || arg0[2] == L'\\' || arg0[2] == L'/'))
 					{
 						string root = arg0.substr(0, 2).append(L"\\").move();
-						switch(::GetDriveTypeW(root))
+						bool driveTimedOut = false;
+						switch(IO::GetDriveTypeCached(root.c_str(), 1500, &driveTimedOut))
 						{
 							case DRIVE_NO_ROOT_DIR:
 							case DRIVE_UNKNOWN:
+								if(driveTimedOut)
+									Logger::Warning(L"[incidente] acción=consultar unidad; motivo=tiempo límite agotado al evaluar path.type(%s)", root.c_str());
 								break;
 							case DRIVE_FIXED:
 								t = IO::PathType::Fixed;
@@ -3664,7 +3667,9 @@ namespace Taraseo
 								t = IO::PathType::Remote;
 								break;
 							case DRIVE_REMOVABLE:
-								switch(IO::GetTypeOfDrive(root))
+							{
+								bool busTimedOut = false;
+								switch(IO::GetTypeOfDrive(root, 1500, &busTimedOut))
 								{
 									case BusTypeVirtual:
 									case BusTypeFileBackedVirtual:
@@ -3674,10 +3679,13 @@ namespace Taraseo
 										t = IO::PathType::USB;
 										break;
 									default:
+										if(busTimedOut)
+											Logger::Warning(L"[incidente] acción=consultar unidad; motivo=tiempo límite agotado al consultar el bus en path.type(%s)", root.c_str());
 										t = IO::PathType::Removable;
 										break;
 								}
 								break;
+							}
 							default:
 								t = IO::PathType::Drive;
 								break;

@@ -1,10 +1,12 @@
 #include "OpenWithController.h"
 
+#include "AppLog.h"
 #include "ConfigRules.h"
 #include "EditorSession.h"
 #include "FileIcon.h"
 #include "Highlight.h"
 #include "MenuWriter.h"
+#include "Registry.h"
 #include "ShellCli.h"
 #include "Tr.h"
 
@@ -104,6 +106,7 @@ OpenWithController::OpenWithController(slint::ComponentHandle<AppWindow> ui)
         LocalFree(argv);
     }
     bindCallbacks();
+    initMultiDriveState();
     statusPoll_.start(slint::TimerMode::Repeated, 500ms, [this] { pollStatus(); });
     nsp::onLanguageChanged([this] {
         if (loadText_)
@@ -230,6 +233,117 @@ void OpenWithController::bindCallbacks()
     st.on_other_toggle([this](int index, bool shown) { toggleOther(index, shown); });
     st.on_hide_leftovers([this] { hideLeftovers(); });
     st.on_other_title([this](int index, slint::SharedString t) { setOtherTitle(index, str(t)); });
+    st.on_multi_drive_toggle([this](int index, bool selected) {
+        if (index < 0 || index >= int(drives_.size()) || drives_[size_t(index)].isTaraseoDrive)
+            return;
+        drives_[size_t(index)].selected = selected;
+        pushMultiDriveUi();
+    });
+    st.on_multi_drive_accept([this] {
+        driveConsent_ = 1;
+        drivePromptShown_ = false;
+        std::wstring letters;
+        for (const auto &d : drives_) {
+            if (d.selected)
+                letters.push_back(d.letter);
+        }
+        registry::app::set(L"MultiDriveConsent", DWORD(1));
+        registry::app::setString(L"MultiDriveAllowed", letters);
+        pushMultiDriveUi();
+        if (!root_.empty() && !saving_)
+            load();
+    });
+    st.on_multi_drive_decline([this] {
+        driveConsent_ = 2;
+        drivePromptShown_ = false;
+        registry::app::set(L"MultiDriveConsent", DWORD(2));
+        pushMultiDriveUi();
+        if (!root_.empty() && !saving_)
+            load();
+    });
+    st.on_multi_drive_ask_again([this] {
+        drivePromptShown_ = true;
+        pushMultiDriveUi();
+    });
+    st.on_multi_drive_refresh([this] {
+        if (!root_.empty() && !saving_)
+            load();
+    });
+    st.on_multi_drive_cancel([this] {
+        if (scanCancel_)
+            scanCancel_->store(true, std::memory_order_relaxed);
+        ui_->global<OpenWithState>().set_multi_drive_scanning(false);
+    });
+}
+
+void OpenWithController::initMultiDriveState()
+{
+    auto fixed = openwith::enumerateFixedDrives();
+    drives_.clear();
+    driveConsent_ = int(registry::app::get(L"MultiDriveConsent").value_or(0));
+    std::wstring savedLetters = registry::app::getString(L"MultiDriveAllowed").value_or(L"");
+    for (const auto &d : fixed) {
+        DriveOption opt;
+        opt.letter = d.letter;
+        opt.root = d.root;
+        opt.isTaraseoDrive = d.isTaraseoDrive;
+        if (d.isTaraseoDrive) {
+            opt.selected = true;
+        } else if (!savedLetters.empty()) {
+            opt.selected = savedLetters.find(d.letter) != std::wstring::npos;
+        } else {
+            opt.selected = true;
+        }
+        drives_.push_back(std::move(opt));
+    }
+    drivePromptShown_ = (drives_.size() > 1 && driveConsent_ == 0);
+    pushMultiDriveUi();
+}
+
+void OpenWithController::pushMultiDriveUi()
+{
+    const auto &st = ui_->global<OpenWithState>();
+    const bool multi = drives_.size() > 1;
+    st.set_multi_drive_available(multi);
+    st.set_multi_drive_prompt(multi && drivePromptShown_);
+    st.set_multi_drive_declined(multi && driveConsent_ == 2);
+
+    std::vector<DriveChoiceRow> rows;
+    rows.reserve(drives_.size());
+    std::string activeList;
+    for (const auto &d : drives_) {
+        std::string letterStr;
+        letterStr.push_back(char(d.letter));
+        letterStr += ":";
+        std::string label = letterStr + "\\";
+        if (d.isTaraseoDrive)
+            label += " (disco de Taraseo)";
+        rows.push_back(DriveChoiceRow{ ss(letterStr), ss(label), d.selected, d.isTaraseoDrive });
+        if (d.isTaraseoDrive || (driveConsent_ == 1 && d.selected)) {
+            if (!activeList.empty())
+                activeList += ", ";
+            activeList += letterStr + "\\";
+        }
+    }
+    st.set_multi_drive_list(std::make_shared<slint::VectorModel<DriveChoiceRow>>(std::move(rows)));
+    if (multi && driveConsent_ == 1)
+        st.set_multi_drive_summary(ss("Discos incluidos en el mapa: " + activeList));
+    else if (multi && driveConsent_ == 2)
+        st.set_multi_drive_summary(ss("Solo se mapea el disco de Taraseo."));
+    else
+        st.set_multi_drive_summary("");
+}
+
+std::vector<wchar_t> OpenWithController::selectedExtraDrives() const
+{
+    std::vector<wchar_t> out;
+    if (driveConsent_ != 1)
+        return out;
+    for (const auto &d : drives_) {
+        if (!d.isTaraseoDrive && d.selected)
+            out.push_back(d.letter);
+    }
+    return out;
 }
 
 std::vector<openwith::OtherRef> OpenWithController::otherRows() const
@@ -362,7 +476,14 @@ void OpenWithController::load()
     auto root = root_;
     auto file = openWithFile();
     auto shared = shared_;
-    worker_.post([this, gen, root, file, shared] {
+    auto extraDrives = selectedExtraDrives();
+    if (scanCancel_)
+        scanCancel_->store(true, std::memory_order_relaxed);
+    auto cancel = std::make_shared<std::atomic_bool>(false);
+    scanCancel_ = cancel;
+    if (!extraDrives.empty())
+        ui_->global<OpenWithState>().set_multi_drive_scanning(true);
+    worker_.post([this, gen, root, file, shared, extraDrives, cancel] {
         struct Loaded
         {
             openwith::Env env;
@@ -391,6 +512,24 @@ void OpenWithController::load()
         auto discovered = openwith::discoverInstalledApps(out->env, detected);
         detected.insert(detected.end(), std::make_move_iterator(discovered.begin()),
                         std::make_move_iterator(discovered.end()));
+        if (!extraDrives.empty()) {
+            std::vector<wchar_t> timedOut;
+            openwith::MultiDriveOptions mopts;
+            mopts.allowedDrives = extraDrives;
+            mopts.perDriveTimeoutMs = 2000;
+            mopts.cancel = cancel.get();
+            mopts.timedOutDrives = &timedOut;
+            auto extraApps = openwith::discoverAppsOnDrives(out->env, detected, mopts);
+            detected.insert(detected.end(), std::make_move_iterator(extraApps.begin()),
+                            std::make_move_iterator(extraApps.end()));
+            for (wchar_t letter : timedOut) {
+                std::string drv;
+                drv.push_back(char(letter));
+                drv += ":";
+                applog::incident(false, "mapear programas",
+                                 "tiempo límite agotado al explorar la unidad " + drv + "; se omitió");
+            }
+        }
         std::optional<openwith::Model> saved;
         std::error_code ec;
         if (fs::exists(file, ec)) {
@@ -458,6 +597,7 @@ void OpenWithController::load()
             if (gen != gen_)
                 return;
             const auto &st = ui_->global<OpenWithState>();
+            st.set_multi_drive_scanning(false);
             env_ = out->env;
             others_ = out->others;
             othersLoaded_ = true;

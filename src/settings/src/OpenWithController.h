@@ -18,6 +18,7 @@
 
 #include "nss/NssDocument.h"
 
+#include <atomic>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -51,6 +52,10 @@ private:
     void pushCode();
     void pushTest();
     void pushOthers();
+    // Multi-drive app mapping with explicit consent (Stage 7)
+    void initMultiDriveState();
+    void pushMultiDriveUi();
+    std::vector<wchar_t> selectedExtraDrives() const;
     // Other apps' items: what row `index` of the list is (openwith::otherRows()).
     std::vector<openwith::OtherRef> otherRows() const;
     void toggleOther(int index, bool shown);
@@ -120,6 +125,19 @@ private:
 
     std::map<std::string, std::optional<slint::Image>> icons_; // by lower-case path; nullopt: none
     std::map<std::string, bool> iconsPending_;
+
+    // Stage 7: multi-drive consent and drive choices
+    struct DriveOption
+    {
+        wchar_t letter = 0;
+        std::wstring root;
+        bool isTaraseoDrive = false;
+        bool selected = true;
+    };
+    std::vector<DriveOption> drives_;
+    int driveConsent_ = 0; // 0 = not asked, 1 = allowed, 2 = declined
+    bool drivePromptShown_ = false;
+    std::shared_ptr<std::atomic_bool> scanCancel_;
 
     WindowPoll statusPoll_;
     slint::Timer toastTimer_;

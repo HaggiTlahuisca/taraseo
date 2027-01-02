@@ -86,7 +86,16 @@ $optional = [ordered]@{}
 if ($Arch -ne 'x86') {
 	$optional['TaraseoApp.exe'] = 'TaraseoApp.exe'
 }
-$missing = @($files.Keys | Where-Object { -not (Test-Path -LiteralPath (Join-Path $BinDir $_) -PathType Leaf) })
+# Busca primero en OutDir (packages\) para ejecutables compilados ahí, con respaldo en BinDir (src\bin\).
+function Resolve-PackFile([string]$Name) {
+	foreach ($dir in @($OutDir, $BinDir)) {
+		$candidate = Join-Path $dir $Name
+		if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
+	}
+	return $null
+}
+
+$missing = @($files.Keys | Where-Object { -not (Resolve-PackFile $_) })
 $missing += @($rootFiles.Keys | Where-Object { -not (Test-Path -LiteralPath (Join-Path $repo $_) -PathType Leaf) })
 if (-not (Test-Path -LiteralPath (Join-Path $BinDir 'imports') -PathType Container)) { $missing += 'imports\' }
 if (-not (Test-Path -LiteralPath (Join-Path $repo 'Licencias de terceros') -PathType Container)) { $missing += 'Licencias de terceros\' }
@@ -101,7 +110,7 @@ New-Item -ItemType Directory -Path $stage | Out-Null
 
 try {
 	foreach ($src in $files.Keys) {
-		Copy-Item -LiteralPath (Join-Path $BinDir $src) -Destination (Join-Path $stage $files[$src])
+		Copy-Item -LiteralPath (Resolve-PackFile $src) -Destination (Join-Path $stage $files[$src])
 	}
 	foreach ($src in $rootFiles.Keys) {
 		Copy-Item -LiteralPath (Join-Path $repo $src) -Destination (Join-Path $stage $rootFiles[$src])
@@ -112,8 +121,8 @@ try {
 	New-Item -ItemType Directory -Force -Path $thirdPartyDst | Out-Null
 	Get-ChildItem -LiteralPath $thirdPartySrc -File | Copy-Item -Destination $thirdPartyDst
 	foreach ($src in $optional.Keys) {
-		$p = Join-Path $BinDir $src
-		if (Test-Path -LiteralPath $p -PathType Leaf) {
+		$p = Resolve-PackFile $src
+		if ($p) {
 			Copy-Item -LiteralPath $p -Destination (Join-Path $stage $optional[$src])
 		}
 	}

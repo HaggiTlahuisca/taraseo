@@ -828,6 +828,57 @@ namespace Taraseo
 							return;
 						}
 					}
+
+					// Packaged / MSIX IExplorerCommand handlers often expose their CLSID as the verb
+					// (e.g. Quick Share {AD54D7CA-052D-4730-B0F2-2BA34D3438DC}). Resolve via HKCR\CLSID
+					// or PackagedCom\ClassIndex so TaraseoApp shows the actual app/package name.
+					if(item.verb.size() >= 38 && item.verb.front() == L'{' && item.verb.back() == L'}')
+					{
+						std::wstring mod = reg_string(HKEY_CLASSES_ROOT, L"CLSID\\" + item.verb + L"\\InprocServer32");
+						if(mod.empty())
+							mod = reg_string(HKEY_CLASSES_ROOT, L"CLSID\\" + item.verb + L"\\LocalServer32");
+						if(!mod.empty())
+						{
+							item.module = mod;
+							item.source = under_windows(mod) ? L"windows" : L"program";
+							if(item.source == L"program")
+								item.program = program_name(mod);
+							return;
+						}
+
+						for(HKEY hive : { HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE })
+						{
+							auto pkgs = reg_subkeys(hive, L"SOFTWARE\\Classes\\PackagedCom\\ClassIndex\\" + item.verb);
+							if(!pkgs.empty())
+							{
+								const auto &pkg = pkgs.front();
+								auto dllPath = reg_string(hive, L"SOFTWARE\\Classes\\PackagedCom\\Package\\" + pkg + L"\\Class\\" + item.verb, L"DllPath");
+								item.module = dllPath.empty() ? pkg : dllPath;
+								auto under = pkg.find(L'_');
+								std::wstring pkgName = under == std::wstring::npos ? pkg : pkg.substr(0, under);
+								bool isWinPkg = pkgName.rfind(L"Microsoft.Windows", 0) == 0 ||
+												pkgName.rfind(L"Windows.", 0) == 0;
+								item.source = isWinPkg ? L"windows" : L"program";
+								if(item.source == L"program")
+								{
+									// Strip publisher prefix (e.g. "Google.QuickShare" -> "QuickShare")
+									auto dot = pkgName.find(L'.');
+									item.program = (dot != std::wstring::npos && dot + 1 < pkgName.size())
+													   ? pkgName.substr(dot + 1)
+													   : pkgName;
+								}
+								return;
+							}
+						}
+
+						auto clsidName = reg_string(HKEY_CLASSES_ROOT, L"CLSID\\" + item.verb);
+						if(!clsidName.empty())
+						{
+							item.source = L"program";
+							item.program = clsidName;
+							return;
+						}
+					}
 				}
 
 				// Submenus and items with no verb that no handler claims: Windows'

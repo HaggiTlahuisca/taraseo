@@ -19,18 +19,22 @@ if "%~1" == "x86" (
 echo %arch%
 
 if not exist %out% mkdir %out%
-if exist %out%\Taraseo-1.0.0-%arch%.msi del %out%\Taraseo-1.0.0-%arch%.msi
+if exist %out%\Taraseo-1.0.1-%arch%.msi del %out%\Taraseo-1.0.1-%arch%.msi
 
 echo WIX
 
 set extra=
-if exist %bin%\TaraseoApp.exe set extra=%extra% -d AppExe=%bin%\TaraseoApp.exe
+if exist %out%\TaraseoApp.exe (
+	set extra=%extra% -d AppExe=%out%\TaraseoApp.exe
+) else if exist %bin%\TaraseoApp.exe (
+	set extra=%extra% -d AppExe=%bin%\TaraseoApp.exe
+)
 if /i "%arch%" == "x64" if exist %bin%\taraseo.x86.dll set extra=%extra% -d X86Dll=%bin%\taraseo.x86.dll
 
 wix.exe --version
 echo.
-wix.exe build -o %out%\Taraseo-1.0.0-%arch%.msi setup.wxs -arch %arch% %extra%
+wix.exe build -o %out%\Taraseo-1.0.1-%arch%.msi setup.wxs -arch %arch% %extra%
 
-if exist %out%\Taraseo-1.0.0-%arch%.wixpdb del %out%\Taraseo-1.0.0-%arch%.wixpdb>nul
+if exist %out%\Taraseo-1.0.1-%arch%.wixpdb del %out%\Taraseo-1.0.1-%arch%.wixpdb>nul
 echo.
 pause

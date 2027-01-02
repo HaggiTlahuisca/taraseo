@@ -638,7 +638,10 @@ namespace Taraseo
 					pathItem->Type = PathType::Drive;
 					pathItem->Group = PathType::Drive;
 
-					auto dtype = ::GetDriveTypeW(path->c_str());
+					bool driveTimedOut = false;
+					auto dtype = IO::GetDriveTypeCached(path->c_str(), 1500, &driveTimedOut);
+					if(driveTimedOut)
+						Logger::Warning(L"[incidente] acción=consultar unidad; motivo=tiempo límite agotado al consultar el tipo de unidad %s", path->c_str());
 
 					if(dtype == DRIVE_NO_ROOT_DIR)
 						goto error;
@@ -668,7 +671,10 @@ namespace Taraseo
 					}
 					else if(dtype == DRIVE_REMOVABLE)
 					{
-						int busType = IO::GetTypeOfDrive(*path);
+						bool busTimedOut = false;
+						int busType = IO::GetTypeOfDrive(*path, 1500, &busTimedOut);
+						if(busTimedOut)
+							Logger::Warning(L"[incidente] acción=consultar unidad; motivo=tiempo límite agotado al consultar el bus de la unidad %s", path->c_str());
 						switch(busType)
 						{
 							case BusTypeVirtual:

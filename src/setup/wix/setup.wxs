@@ -135,7 +135,7 @@
 				<Directory Id='THIRD_PARTY_LICENSES' Name='Licencias de terceros' />
 					<Component Id='APPLICATION' Guid='{ED9EFE4B-E83D-42BB-8938-F72B13A2FAD2}'>
 					<CreateFolder Directory='INSTALLFOLDER' />
-					<File Id='taraseo.exe' Checksum='yes' Name='Taraseo.exe' KeyPath='yes' Source='$(var.bin)\Taraseo.exe' />
+					<File Id='taraseo.exe' Checksum='yes' Name='Taraseo.exe' KeyPath='yes' Source='$(var.packages)\Taraseo.exe' />
 					<File Id='taraseo.dll' Checksum='yes' Name='Taraseo.dll' Source='$(var.bin)\Taraseo.dll' />
 					<File Id='readme.md' Name='README.md' Source='..\..\..\README.md' />
 					<File Id='readme_en.md' Name='README_EN.md' Source='..\..\..\README_EN.md' />
